@@ -67,6 +67,15 @@ th{color:var(--mut);font-weight:500;font-size:12px}
 .adminOnly{display:none}
 body.admin .adminOnly{display:revert}
 body.admin details.adminOnly{display:block}
+.chk{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.chk button{padding:5px 9px;font-size:12px;font-weight:700}
+.ck{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800}
+.ck.c-ok{background:var(--ok);color:#fff}.ck.c-warn{background:var(--warn);color:#fff}.ck.c-clear{background:#fff;color:var(--ok);border:1px solid var(--ok)}.ck.c-abuse{background:var(--bad);color:#fff}
+.seen{font-size:13px;font-weight:700;margin-top:6px}
+.practice{background:var(--warnbg);border:1px solid var(--warn);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.practice ol{margin:6px 0 8px;padding-left:20px}
+.practiceOnly{display:none}
+body.practice .practiceOnly{display:revert}
 @media print{header .filters,header button,.adminOnly{display:none!important}header{position:static}}
 </style>
 </head>
@@ -88,6 +97,9 @@ body.admin details.adminOnly{display:block}
     <button data-f="prob">미등록·일부 등록</button>
     <button data-f="mis">현장 인원 불일치</button>
     <button data-f="out">전원 탈락</button>
+    <button data-f="todo" class="practiceOnly">아직 안 본 팀</button>
+    <button data-f="warn" class="practiceOnly">워닝</button>
+    <button data-f="abuse" class="practiceOnly">어뷰징</button>
     <input type="text" id="q" placeholder="팀·길드·닉네임 검색" style="width:200px">
   </div>
 </header>
@@ -120,6 +132,16 @@ body.admin details.adminOnly{display:block}
       </div>
     </div>
   </details>
+  <div class="practice practiceOnly">
+    <b>인원 체크 연습 모드입니다.</b> 예시로 만든 대회이고, 여기서 누른 내용은 이 기기에만 남습니다.
+    <ol>
+      <li>테이블 1번부터 한 바퀴 돕니다. 팀마다 「레지」 인원과 「착석」 인원이 같으면 <b>확인</b>, 다르면 <b>워닝</b>을 누르고 넘어갑니다.</li>
+      <li>한 바퀴가 끝나면 위의 「워닝」 필터를 눌러 워닝 팀만 다시 봅니다. 다시 본 착석 인원이 레지와 같으면 <b>워닝 해소</b>, 여전히 다르면 <b>어뷰징</b>을 누릅니다.</li>
+      <li>다 끝나면 「채점하기」를 눌러 맞게 처리했는지 봅니다.</li>
+    </ol>
+    <div class="row"><button id="prGrade" class="pri">채점하기</button><button id="prReset">처음부터 다시</button><span id="prOut" class="sub"></span></div>
+    <p class="note">실제 현장에서는 「착석」 숫자가 화면에 나오지 않습니다. 직접 세어 「레지」와 비교합니다.</p>
+  </div>
   <div id="pre"></div>
   <div id="map"></div>
   <h3 style="margin:18px 0 0;font-size:14px">미배치 팀 <span id="unCount" class="sub"></span></h3>
@@ -132,6 +154,8 @@ body.admin details.adminOnly{display:block}
 'use strict';
 var SB='https://agabjvsbmvpmryyavhsj.supabase.co', AK='__ANON__';
 var KEYLS='teamSeatMap.adminKey';
+var practice=new URLSearchParams(location.search).has('practice'), checks={}, PR={}, CKLS='teamSeatMap.practiceChecks';
+var CKT={ok:'확인',warn:'워닝',clear:'워닝 해소',abuse:'어뷰징'};
 var admin=false, akey=null, rows=[], cur=null, live={started:false,entries:[],at:0}, ws=null, timer=null, filter='all', gen=0, saveT=null, dirty=false, saving=false;
 function $(id){return document.getElementById(id)}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
@@ -166,7 +190,7 @@ function render(){
   if(admin&&document.activeElement&&['cfgTables','cfgPer','cfgCols','cfgSize'].indexOf(document.activeElement.id)<0){$('cfgTables').value=d.tables;$('cfgPer').value=d.per;$('cfgCols').value=d.cols;$('cfgSize').value=d.size}
   if(admin){var ch=false;Object.keys(d.seats).forEach(function(k){var s=d.seats[k];if(s&&!s.id){var t=resolve(s,ids,names);if(t){d.seats[k]={id:t.teamId,name:t.name,guild:t.guildName||''};ch=true}}});if(ch)touch()}
   var map=$('map');map.textContent='';map.style.gridTemplateColumns='repeat('+d.cols+',minmax(150px,1fr))';
-  var st={placed:0,ok:0,part:0,none:0,out:0,mis:0};
+  var st={placed:0,ok:0,part:0,none:0,out:0,mis:0,ck:{ok:0,warn:0,clear:0,abuse:0,todo:0}};
   for(var t=1;t<=d.tables;t++){
     var box=el('div','tbl');box.appendChild(el('h3',null,'테이블 '+t));var shown=0;
     for(var i=1;i<=d.per;i++){(function(t,i){
@@ -186,9 +210,16 @@ function render(){
           minus.onclick=function(ev){ev.stopPropagation();setOnsite(ok,(on==null?reg:on)-1)};plus.onclick=function(ev){ev.stopPropagation();setOnsite(ok,(on==null?reg:on)+1)};
           o.appendChild(minus);o.appendChild(val);o.appendChild(plus)}else{o.appendChild(val);o.appendChild(el('span',null,'명'))}
         if(mis)o.appendChild(el('span','mis','불일치'));s.appendChild(o)}
+      var ck=checks[ok]||'';
+      if(practice){st.ck[ck||'todo']++;var sc=PR[ok]||{a:reg,b:reg};
+        s.appendChild(el('div','seen',ck==='warn'||ck==='clear'||ck==='abuse'?'착석 처음 '+sc.a+'명 → 다시 보니 '+sc.b+'명':'착석 '+sc.a+'명'));
+        var cb=el('div','chk');if(ck)cb.appendChild(el('span','ck c-'+ck,CKT[ck]));
+        (ck===''?['ok','warn']:ck==='warn'?['clear','abuse']:[]).forEach(function(x){var b=el('button',null,CKT[x]);b.onclick=function(ev){ev.stopPropagation();setCheck(ok,x)};cb.appendChild(b)});
+        if(ck){var u=el('button',null,'되돌리기');u.onclick=function(ev){ev.stopPropagation();setCheck(ok,ck==='clear'||ck==='abuse'?'warn':'')};cb.appendChild(u)}
+        s.appendChild(cb)}
       s.onclick=function(){detail(key)};
       var hit=!q||norm(seatLabel(seat,team)).indexOf(q)>=0||(team&&(norm(team.guildName).indexOf(q)>=0||team.members.some(function(m){return norm(m.nick).indexOf(q)>=0})));
-      var pass=filter==='all'||(filter==='prob'&&(stt.c==='s-part'||stt.c==='s-none'))||(filter==='mis'&&mis)||(filter==='out'&&stt.out);
+      var pass=filter==='all'||(filter==='prob'&&(stt.c==='s-part'||stt.c==='s-none'))||(filter==='mis'&&mis)||(filter==='out'&&stt.out)||(filter==='todo'&&!ck)||(filter==='warn'&&ck==='warn')||(filter==='abuse'&&ck==='abuse');
       if(!(hit&&pass))s.classList.add('hide');else shown++;
       box.appendChild(s);
     })(t,i)}
@@ -200,10 +231,31 @@ function render(){
   if(un.length>300)ub.appendChild(el('div','sub','외 '+(un.length-300)+'팀'));
   var sb=$('stats');sb.textContent='';
   [[st.placed,'배치한 팀'],[st.ok,'전원 등록'],[st.part,'일부 등록'],[st.none,'미등록'],[st.out,'전원 탈락'],[st.mis,'현장 인원 불일치'],[un.length,'미배치 등록 팀'],[live.entries.reduce(function(a,e){return a+e.memberCount},0),'등록 인원 합계']].forEach(function(x){var b=el('div','stat');b.appendChild(el('b',null,String(x[0])));b.appendChild(el('span',null,x[1]));sb.appendChild(b)});
+  if(practice){[[st.ck.todo,'아직 안 본 팀'],[st.ck.ok,'확인'],[st.ck.warn,'워닝'],[st.ck.clear,'워닝 해소'],[st.ck.abuse,'어뷰징']].forEach(function(x){var b=el('div','stat');b.appendChild(el('b',null,String(x[0])));b.appendChild(el('span',null,x[1]));sb.appendChild(b)})}
   var pre=$('pre');pre.textContent='';
   if(!row()){var p0=el('div','panel');p0.appendChild(el('b',null,admin?'등록된 대회가 없습니다. 「대회 추가」로 중계 링크를 넣어 주세요.':'아직 준비된 대회가 없습니다.'));pre.appendChild(p0)}
   else if(!live.started&&live.at){var p=el('div','panel');p.appendChild(el('b',null,'대회 시작 전입니다. '));p.appendChild(el('span',null,'시작하면 등록 인원이 자동으로 들어옵니다.'));pre.appendChild(p)}
 }
+function setCheck(k,v){if(v)checks[k]=v;else delete checks[k];try{localStorage.setItem(CKLS,JSON.stringify(checks))}catch(e){}render()}
+// 연습 모드: 서버에 붙지 않고 예시 대회를 만든다. 일부 팀은 착석 인원이 레지보다 적다.
+function startPractice(){
+  var A=['불꽃','새벽','한강','강철','초록','달빛','번개','은하','파도','바람','구름','태양'],B=['에이스','킹즈','리버','올인','플랍','포켓','블러프','스택','칩리더','너츠'],G=['서울길드','부산갈매기','대전포커','제주바람','인천항','광주무등','수원화성','대구팔공'];
+  var regs={7:3,15:3,22:2,31:3,40:3,48:1,55:3}, mis={4:[3,4],11:[2,4],18:[3,3],26:[3,4],33:[2,2],45:[3,4],52:[1,3]};
+  var entries=[],seats={};
+  for(var n=1;n<=60;n++){var reg=regs[n]||4,name=A[(n*5)%A.length]+B[(n*3)%B.length]+' '+n,mem=[];
+    for(var k=1;k<=reg;k++)mem.push({nick:name.replace(' ','')+'_'+k,isPlaying:true,rank:null,rankScore:0,bountyScore:0});
+    entries.push({teamId:n,name:name,guildName:G[n%G.length],memberCount:reg,aliveCount:reg,allEliminated:false,rank:n,teamScore:0,members:mem});
+    seats[Math.ceil(n/2)+'-'+(n%2?1:2)]={id:n,name:name,guild:G[n%G.length]};
+    PR[n]=mis[n]?{a:mis[n][0],b:mis[n][1]}:{a:reg,b:reg}}
+  rows=[{game_id:'PRACTICE',label:'연습용 예시 대회',is_current:true,config:{tables:30,per:2,cols:6,size:4},seats:seats,onsite:{}}];cur='PRACTICE';
+  live={started:true,entries:entries,at:Date.now()};
+  try{checks=JSON.parse(localStorage.getItem(CKLS)||'{}')||{}}catch(e){checks={}}
+  document.body.classList.add('practice');$('role').textContent='연습 모드';$('role').className='chip warn';setConn('예시 데이터 · 서버에 저장하지 않음','warn');fillPreset();
+  $('prReset').onclick=function(){checks={};try{localStorage.removeItem(CKLS)}catch(e){}$('prOut').textContent='';render()};
+  $('prGrade').onclick=function(){var good=0,todo=0,bad=[];entries.forEach(function(e){var p=PR[e.teamId],want=p.a===e.memberCount?'ok':(p.b===e.memberCount?'clear':'abuse'),got=checks[e.teamId]||'';
+      if(!got||got==='warn')todo++;else if(got===want)good++;else bad.push(e.name+' (정답 '+CKT[want]+')')});
+    $('prOut').textContent='맞음 '+good+'팀 · 틀림 '+bad.length+'팀 · 아직 처리 안 한 팀 '+todo+'팀'+(bad.length?' · 틀린 팀: '+bad.slice(0,6).join(', '):'')+(todo===0&&bad.length===0?' · 모두 맞았습니다':'')};
+  render()}
 function setOnsite(k,n){var d=gd();d.onsite[k]=Math.max(0,Math.min(d.size,n));touch();render()}
 function freeSlots(){var d=gd(),r=[];for(var t=1;t<=d.tables;t++)for(var i=1;i<=d.per;i++)if(!d.seats[slotKey(t,i)])r.push(slotKey(t,i));return r}
 function closeBtn(dlg){var c=el('button',null,'닫기');c.style.marginTop='10px';c.onclick=function(){dlg.close()};return c}
@@ -312,6 +364,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.filters button'),functi
 $('q').oninput=render;$('dlg').addEventListener('close',render);
 window.addEventListener('beforeunload',function(e){if(admin&&dirty){e.preventDefault();e.returnValue=''}});
 // 시작
+if(practice){startPractice();return}
 var wantAdmin=new URLSearchParams(location.search).has('admin'),saved=null;try{saved=localStorage.getItem(KEYLS)}catch(e){}
 fetchRows().then(function(rs){rows=rs||[];choose(pickDefault());
   if(wantAdmin){if(saved)enterAdmin(saved).catch(function(){askKey()});else askKey()}

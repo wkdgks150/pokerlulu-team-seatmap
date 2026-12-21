@@ -20,6 +20,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 .chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--outbg);color:#5c5651}
 .chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.adm{background:var(--fg);color:#fff}
 .stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+body:not(.practice) .stats,body:not(.practice) .filters{display:none}
 .stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
 .stat b{font-size:18px;display:block;line-height:1.2}
 .stat span{font-size:12px;color:var(--mut)}
@@ -114,10 +115,6 @@ header select,header .chip{max-width:100%;overflow-wrap:anywhere}
     <button id="ckLogin" class="pri">인원 체크 시작</button>
     <span id="who" class="chip ok" style="display:none"></span>
     <button id="ckLogout" style="display:none">체크 나가기</button>
-    <span class="checkOnly sub">차수</span>
-    <button class="rbtn checkOnly" data-r="1">1차 (10:05)</button>
-    <button class="rbtn checkOnly" data-r="2">2차 (11:00)</button>
-    <button id="setRound" class="adminOnly">스태프 화면을 이 차수로 맞추기</button>
     <span id="ckState" class="chip checkOnly"></span>
   </div>
   <div class="stats" id="stats"></div>
@@ -156,6 +153,9 @@ header select,header .chip{max-width:100%;overflow-wrap:anywhere}
         <label>빠른 배치</label>
         <div class="row"><button id="autoRank">빈자리에 미배치 팀 채우기 (팀 번호순)</button></div>
         <div class="row" style="margin-top:6px"><button id="autoName">빈자리에 미배치 팀 채우기 (이름순)</button></div>
+        <label style="margin-top:12px">인원 체크 차수</label>
+        <div class="row"><button class="rbtn" data-r="1">1차 (10:05)</button><button class="rbtn" data-r="2">2차 (11:00)</button><button id="setRound">스태프 화면을 이 차수로 맞추기</button></div>
+        <p class="note">스태프 화면에는 차수 버튼이 없습니다. 여기서 맞춘 차수를 따라갑니다.</p>
         <label style="margin-top:12px">테스트 배치 (본선 명단으로 일반 토너에서 수신 확인)</label>
         <div class="row"><select id="rosterDay"><option value="">사용 안 함</option><option value="12-23">12/23 본선 명단</option><option value="12-24">12/24 본선 명단</option><option value="12-25">12/25 본선 명단</option><option value="all">3일 전체 명단</option></select><button id="testFill">이 명단으로 자동 배치</button><button id="regFill">등록한 팀만 자동 배치</button></div>
         <p class="note">명단의 팀을 빈자리에 순서대로 채웁니다. 팀전 방식이 아닌 토너에서는 명단의 계정이 그 토너에 등록했는지와 생존 여부를 10초마다 읽어 팀별로 셉니다. 팀전 토너가 시작돼 팀 데이터가 들어오면 그쪽을 씁니다. 「사용 안 함」으로 두면 이전과 똑같이 동작합니다.</p>
@@ -233,9 +233,9 @@ function putHc(x){if(!x||x.game_id!==cur)return;var m=hc[x.round]=hc[x.round]||{
 function saveStaff(){try{if(who||scode)localStorage.setItem(STLS,JSON.stringify({name:who,code:admin?null:scode}));else localStorage.removeItem(STLS)}catch(e){}}
 function setCkUi(){var on=canCheck();document.body.classList.toggle('checking',on);
   $('ckLogin').style.display=on||practice?'none':'';$('who').style.display=on?'':'none';$('ckLogout').style.display=on&&!admin?'':'none';
-  $('who').textContent=on?('체크: '+myName()+(myRole()==='admin'?(who?' · 관리자':' · 이름 바꾸기'):'')):'';
+  $('who').textContent=on?('체크: '+myName()+' · '+round+'차'):'';
   var cr=gd().round;Array.prototype.forEach.call(document.querySelectorAll('.rbtn'),function(b){var r=+b.getAttribute('data-r');b.classList.toggle('on',r===round);b.textContent=(r===1?'1차 (10:05)':'2차 (11:00)')+(r===cr?' · 진행 중':'')});
-  var e=$('ckState');if(hcErr){e.textContent=hcErr;e.className='chip checkOnly bad'}else if(hcAt){e.textContent='체크 동기화 '+new Date(hcAt).toLocaleTimeString('ko-KR');e.className='chip checkOnly ok'}else{e.textContent='체크 불러오는 중';e.className='chip checkOnly'}}
+  var e=$('ckState');if(hcErr){e.textContent=hcErr;e.className='chip checkOnly bad'}else if(hcAt){e.textContent='체크 동기화 '+new Date(hcAt).toLocaleTimeString('ko-KR');e.className='chip checkOnly ok'}else{e.textContent='체크 불러오는 중';e.className='chip checkOnly'}e.style.display=hcErr?'':'none'}
 function pollHc(){if(practice||!cur||!canCheck())return;var g=cur,session=hcSession,request=++hcRequest;
   function stale(){return session!==hcSession||g!==cur||!canCheck()||request<hcApplied}
   rpc('team_seatmap_headcount_list',{p_code:code(),p_game_id:g}).then(function(j){if(stale())return;if(!j||!Array.isArray(j.rows))throw new Error('체크 응답 오류');hcApplied=request;var rs=j.rows,m={1:{},2:{}};

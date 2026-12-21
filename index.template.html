@@ -28,6 +28,11 @@ body:not(.practice) .stats,body:not(.practice) .filters{display:none}
 .filters button.on{background:var(--fg);color:#fff;border-color:var(--fg)}
 main{padding:14px 16px 60px}
 #map{display:grid;gap:10px}
+#map.floor{overflow-x:auto;align-items:start;padding-bottom:6px}
+#map.floor .tbl.dim{opacity:.22}
+.tbl.spare{border:2px dashed var(--mut);background:transparent}
+.stageside{writing-mode:vertical-rl;background:var(--fg);color:#fff;border-radius:10px;font-size:13px;font-weight:800;letter-spacing:.1em;text-align:start;padding:14px 0;line-height:40px;align-self:stretch;min-height:120px}
+.aisle{font-size:12px;font-weight:700;color:var(--mut);text-align:center;border-top:2px dashed var(--line);padding-top:2px;align-self:center}
 .tbl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
 .tbl h3{margin:0 0 6px;font-size:13px;color:var(--mut)}
 .slot{border:1px dashed var(--line);border-radius:10px;padding:8px;margin-top:6px;min-height:64px}
@@ -143,6 +148,10 @@ header select,header .chip{max-width:100%;overflow-wrap:anywhere}
         <label style="margin-top:8px">팀 정원</label><input type="number" id="cfgSize" min="1" max="9" style="width:90px">
         <div class="row" style="margin-top:10px"><button id="applyCfg" class="pri">크기 적용</button></div>
         <p class="note">크기를 줄이면 범위 밖 자리의 팀은 「미배치」로 돌아옵니다.</p>
+        <label style="margin-top:12px">도면 배치 (테이블 실제 번호와 위치)</label>
+        <textarea id="cfgFloor" placeholder="23:1,3 24:1,4 25:1,5 …"></textarea>
+        <div class="row" style="margin-top:6px"><button id="applyFloor" class="pri">도면 배치 적용</button><button id="presetFloor">APL 12월 도면 불러오기</button><button id="clearFloor">직사각형 배열로</button></div>
+        <p class="note">「번호:열,행」을 띄어 씁니다. 열은 무대 쪽이 0, 행은 위가 작은 숫자입니다. 뒤에 「,3」을 붙이면 그 테이블만 3팀, 끝에 「s」를 붙이면 예비 테이블입니다. 예: 61:1,7,3 · 93:0,3s. 도면 배치를 쓰면 위의 테이블 수와 한 줄 테이블 수는 쓰지 않습니다.</p>
       </div>
       <div>
         <label>배치표 붙여넣기 (한 줄에 「테이블번호, 팀 이름」. 시트의 두 열을 복사해 붙여도 됩니다)</label>
@@ -212,9 +221,9 @@ function rpc(name,body){return api('/rest/v1/rpc/'+name,{method:'POST',body:JSON
 function fetchRows(){return api('/rest/v1/team_seatmap?select=*&order=label.asc')}
 function row(){for(var i=0;i<rows.length;i++)if(rows[i].game_id===cur)return rows[i];return null}
 function defCfg(){return {tables:30,per:2,cols:6,size:4}}
-function gd(){var r=row();if(!r)return {tables:30,per:2,cols:6,size:4,round:1,roster:'',seats:{},onsite:{}};
+function gd(){var r=row();if(!r)return {tables:30,per:2,cols:6,size:4,round:1,roster:'',floor:'',seats:{},onsite:{}};
   var c=Object.assign(defCfg(),r.config||{});if(!r.seats)r.seats={};if(!r.onsite)r.onsite={};
-  return {tables:c.tables,per:c.per,cols:c.cols,size:c.size,round:c.round===2?2:1,roster:c.roster||'',seats:r.seats,onsite:r.onsite,_r:r}}
+  return {tables:c.tables,per:c.per,cols:c.cols,size:c.size,round:c.round===2?2:1,roster:c.roster||'',floor:c.floor||'',seats:r.seats,onsite:r.onsite,_r:r}}
 function setCfg(c){var r=row();if(r)r.config=Object.assign({},r.config,{tables:c.tables,per:c.per,cols:c.cols,size:c.size})}
 // ── 인원 체크 공유 (스태프 코드나 관리자 키로 들어온 사람만)
 function code(){return admin?akey:scode}
@@ -270,6 +279,20 @@ function askStaff(){var dlg=$('dlg');dlg.textContent='';dlg.appendChild(el('h2',
     rpc('team_seatmap_role',{p_code:cd}).then(function(r){ok.disabled=false;if(!dlg.open||!a.isConnected)return;if(!r){er.textContent='스태프 코드가 맞지 않습니다.';return}who=nm;scode=cd;srole=r;saveStaff();say('');dlg.close();pollHc()}).catch(function(e){ok.disabled=false;er.textContent='확인하지 못했습니다: '+e.message})};
   c.onclick=function(){dlg.close()};rw.appendChild(ok);rw.appendChild(c);rw.appendChild(er);dlg.appendChild(rw);dlg.showModal();(who&&!admin?b:a).focus()}
 function adopt(id,nr){var i=-1;rows.forEach(function(x,n){if(x.game_id===id)i=n});if(nr){if(i>=0)rows[i]=nr;else rows.push(nr)}else if(i>=0)rows.splice(i,1)}
+var FLOOR_PRESET="93:0,3s 94:0,4s 95:0,5s 23:1,3 24:1,4 25:1,5 61:1,7 62:1,8 63:1,9 64:1,10 65:1,11 28:2,3 29:2,4 30:2,5 66:2,7 67:2,8 68:2,9 69:2,10 70:2,11 33:3,3 34:3,4 35:3,5 71:3,7 72:3,8 73:3,9 74:3,10 75:3,11 38:4,3 39:4,4 76:4,8 77:4,9 78:4,10 79:4,11";
+// 도면 배치: "번호:열,행[,팀수][s]" 를 띄어 쓴 문자열. 비어 있으면 기존 직사각형 배열.
+function parseFloor(s){var out=[],seen={};String(s||'').split(/[\s;]+/).forEach(function(tok){var m=tok.match(/^(\d{1,3}):(\d{1,2}),(\d{1,2})(?:,([1-4]))?(s)?$/);if(!m)return;var n=+m[1];if(!n||n>400||seen[n])return;seen[n]=1;out.push({n:n,c:+m[2],r:+m[3],per:m[4]?+m[4]:0,spare:!!m[5]})});return out}
+function fmtFloor(l){return l.map(function(x){return x.n+':'+x.c+','+x.r+(x.per?','+x.per:'')+(x.spare?'s':'')}).join(' ')}
+function tableList(d){var F=parseFloor(d.floor),out=[],t;
+  if(!F.length){for(t=1;t<=d.tables;t++)out.push({n:t,per:d.per});return out}
+  var minC=1e9,minR=1e9,maxC=0,maxR=0,known={},mx={};
+  F.forEach(function(x){minC=Math.min(minC,x.c);minR=Math.min(minR,x.r);maxC=Math.max(maxC,x.c);maxR=Math.max(maxR,x.r);known[x.n]=1});
+  Object.keys(d.seats).forEach(function(k){var p=k.split('-'),n=+p[0],i=+p[1];if(n&&i)mx[n]=Math.max(mx[n]||0,i)});
+  F.sort(function(a,b){return a.n-b.n});
+  F.forEach(function(x){out.push({n:x.n,per:Math.max(x.per||d.per,mx[x.n]||0),spare:x.spare,gc:x.c-minC+2,gr:x.r-minR+1})});
+  var cols=maxC-minC+1,rows=maxR-minR+1,ek=Object.keys(mx).map(Number).filter(function(n){return !known[n]}).sort(function(a,b){return a-b});
+  ek.forEach(function(n,j){out.push({n:n,per:mx[n],off:true,gc:(j%cols)+2,gr:rows+2+Math.floor(j/cols)})});
+  out.floor={cols:cols,rows:rows,used:F.map(function(x){return x.r-minR+1}),extra:ek.length};return out}
 function slotKey(t,i){return t+'-'+i}
 function byId(){var m={};live.entries.forEach(function(e){m[e.teamId]=e});return m}
 function byName(){var m={};live.entries.forEach(function(e){var k=norm(e.name);(m[k]=m[k]||[]).push(e)});return m}
@@ -302,11 +325,17 @@ function render(){
   if(!live_ck&&!practice&&['todo','warn','abuse','wait','conf'].indexOf(filter)>=0){filter='all';Array.prototype.forEach.call(document.querySelectorAll('.filters button'),function(x){x.classList.toggle('on',x.getAttribute('data-f')==='all')})}
   if(admin&&document.activeElement&&['cfgTables','cfgPer','cfgCols','cfgSize'].indexOf(document.activeElement.id)<0){$('cfgTables').value=d.tables;$('cfgPer').value=d.per;$('cfgCols').value=d.cols;$('cfgSize').value=d.size}
   if(admin){var ch=false;Object.keys(d.seats).forEach(function(k){var s=d.seats[k];if(s&&!s.id){var t=resolve(s,ids,names);if(t&&!t.syn){d.seats[k]={id:t.teamId,name:t.name,guild:t.guildName||'',checkKey:hkey(s)};ch=true}}});if(ch)touch()}
-  var map=$('map');map.textContent='';map.style.gridTemplateColumns='repeat(auto-fill,minmax(max(min(100%,230px),calc((100% - '+(d.cols-1)*10+'px) / '+d.cols+')),1fr))';
+  var map=$('map');map.textContent='';var TL=tableList(d),FL=TL.floor||null;map.classList.toggle('floor',!!FL);
+  if(FL){map.style.gridTemplateColumns='40px repeat('+FL.cols+',minmax(190px,1fr))';var sg=el('div','stageside','무대 · 메인 무대 쪽');sg.style.gridColumn='1';sg.style.gridRow='1 / span '+FL.rows;map.appendChild(sg);
+    for(var rr=1;rr<=FL.rows;rr++)if(FL.used.indexOf(rr)<0){var ai=el('div','aisle','통로');ai.style.gridColumn='2 / span '+FL.cols;ai.style.gridRow=String(rr);map.appendChild(ai)}
+    if(FL.extra){var ex=el('div','aisle','도면에 없는 테이블에 남아 있는 배치');ex.style.gridColumn='2 / span '+FL.cols;ex.style.gridRow=String(FL.rows+1);map.appendChild(ex)}}
+  else map.style.gridTemplateColumns='repeat(auto-fill,minmax(max(min(100%,230px),calc((100% - '+(d.cols-1)*10+'px) / '+d.cols+')),1fr))';
+  if(admin&&document.activeElement!==$('cfgFloor'))$('cfgFloor').value=d.floor||'';
   var st={placed:0,ok:0,part:0,none:0,out:0,mis:0,ck:{ok:0,warn:0,clear:0,abuse:0,warn_confirmed:0,abuse_confirmed:0,todo:0}};
-  for(var t=1;t<=d.tables;t++){
-    var box=el('div','tbl');box.appendChild(el('h3',null,'테이블 '+t));var shown=0;
-    for(var i=1;i<=d.per;i++){(function(t,i){
+  for(var ti=0;ti<TL.length;ti++){var T=TL[ti],t=T.n;
+    var box=el('div','tbl'+(T.spare?' spare':''));box.appendChild(el('h3',null,'테이블 '+t+(T.spare?' · 예비':'')));var shown=0;
+    if(FL){box.style.gridColumn=String(T.gc);box.style.gridRow=String(T.gr)}
+    for(var i=1;i<=T.per;i++){(function(t,i){
       var key=slotKey(t,i),seat=d.seats[key],s=el('div','slot');
       if(!seat){s.appendChild(el('div','empty',admin?'빈자리 · 눌러서 팀 배치':'빈자리'));if(admin){s.classList.add('click');s.onclick=function(){pickFor(key)}}if(filter!=='all'||q)s.classList.add('hide');else shown++;box.appendChild(s);return}
       var team=resolve(seat,ids,names);if(team)placed[team.teamId]=1;
@@ -365,7 +394,7 @@ function render(){
       if(!(hit&&pass))s.classList.add('hide');else shown++;
       box.appendChild(s);
     })(t,i)}
-    if(shown>0)map.appendChild(box);
+    if(FL){if(shown===0)box.classList.add('dim');map.appendChild(box)}else if(shown>0)map.appendChild(box);
   }
   var un=live.entries.filter(function(e){return !placed[e.teamId]});
   var ub=$('unplaced');ub.textContent='';$('unCount').textContent=un.length?un.length+'팀 · 등록 '+un.reduce(function(a,e){return a+e.memberCount},0)+'명':'없음';
@@ -401,7 +430,7 @@ function startPractice(){
     $('prOut').textContent='맞음 '+good+'팀 · 틀림 '+bad.length+'팀 · 아직 처리 안 한 팀 '+todo+'팀'+(bad.length?' · 틀린 팀: '+bad.slice(0,6).join(', '):'')+(todo===0&&bad.length===0?' · 모두 맞았습니다':'')};
   render()}
 function setOnsite(k,n){var d=gd();d.onsite[k]=Math.max(0,Math.min(d.size,n));touch();render()}
-function freeSlots(){var d=gd(),r=[];for(var t=1;t<=d.tables;t++)for(var i=1;i<=d.per;i++)if(!d.seats[slotKey(t,i)])r.push(slotKey(t,i));return r}
+function freeSlots(){var d=gd(),r=[];tableList(d).slice().sort(function(a,b){return (a.spare?1:0)-(b.spare?1:0)||a.n-b.n}).forEach(function(T){if(T.off)return;for(var i=1;i<=T.per;i++)if(!d.seats[slotKey(T.n,i)])r.push(slotKey(T.n,i))});return r}
 function closeBtn(dlg){var c=el('button',null,'닫기');c.style.marginTop='10px';c.onclick=function(){dlg.close()};return c}
 function placeTeam(e){var f=freeSlots();if(!f.length){say('빈자리가 없습니다. 테이블 수를 늘려 주세요.');return}
   var dlg=$('dlg');dlg.textContent='';dlg.appendChild(el('h2',null,e.name+' 을(를) 어느 자리에 놓을까요?'));
@@ -447,22 +476,23 @@ function autoFill(sorter,source){
   var un=(source||live.entries).filter(function(e){return !placed[e.teamId]&&!(source&&used[norm(e.name)])});
   if(sorter)un.sort(sorter);
   if(!un.length){say('채울 미배치 팀이 없습니다.');return}
-  var need=Object.keys(d.seats).length+un.length;if(need>d.tables*d.per){d.tables=Math.min(400,Math.ceil(need/d.per));setCfg(d)}
+  var need=Object.keys(d.seats).length+un.length;if(!parseFloor(d.floor).length&&need>d.tables*d.per){d.tables=Math.min(400,Math.ceil(need/d.per));setCfg(d)}
   var f=freeSlots(),n=0;un.forEach(function(e){var k=f.shift();if(k){d.seats[k]={id:e.teamId,name:e.name,guild:e.guildName||''};n++}});
   touch();render();say(n+'팀을 빈자리에 채웠습니다. 기존 배치는 그대로입니다.')}
 function applyPaste(){
-  var d=gd(),lines=$('paste').value.split(/\r?\n/),n=0,bad=0;if(!row())return;
+  var d=gd(),lines=$('paste').value.split(/\r?\n/),n=0,bad=0;if(!row())return;var FLm=parseFloor(d.floor),fmap={};FLm.forEach(function(x){fmap[x.n]=x});
   lines.forEach(function(ln){if(!ln.trim())return;var m=ln.split(/\t|,/);if(m.length<2){bad++;return}
     var t=parseInt(String(m[0]).replace(/[^0-9]/g,''),10),name=m.slice(1).join(',').trim();if(!t||!name||t>400){bad++;return}
-    if(t>d.tables)d.tables=t;
+    if(FLm.length){if(!fmap[t]){bad++;return}}else if(t>d.tables)d.tables=t;
+    var perT=FLm.length?(fmap[t].per||d.per):d.per;
     var old=Object.keys(d.seats).find(function(k){return norm(d.seats[k].name)===norm(name)});
-    var at=null;for(var i=1;i<=d.per;i++){var k=slotKey(t,i);if(!d.seats[k]||k===old){at=k;break}}
-    if(!at){if(d.per>=4){bad++;return}d.per=d.per+1;at=slotKey(t,d.per)}
+    var at=null;for(var i=1;i<=perT;i++){var k=slotKey(t,i);if(!d.seats[k]||k===old){at=k;break}}
+    if(!at){if(FLm.length){if(perT>=4){bad++;return}fmap[t].per=perT+1;at=slotKey(t,perT+1);var r0=row();r0.config=Object.assign({},r0.config,{floor:fmtFloor(FLm)})}else{if(d.per>=4){bad++;return}d.per=d.per+1;at=slotKey(t,d.per)}}
     // 옮길 자리가 확정된 뒤에만 원래 자리를 비우고 체크 키와 팀 ID를 유지한다.
     var seat=old?d.seats[old]:{name:name};if(old)delete d.seats[old];
     d.seats[at]=seat;n++});
   setCfg(d);touch();render();say(n+'줄 적용'+(bad?' · 읽지 못한 줄 '+bad+'개':''))}
-function exportPaste(){var d=gd(),ids=byId(),names=byName(),out=[];for(var t=1;t<=d.tables;t++)for(var i=1;i<=d.per;i++){var s=d.seats[slotKey(t,i)];if(s)out.push(t+', '+seatLabel(s,resolve(s,ids,names)))}$('paste').value=out.join('\n')}
+function exportPaste(){var d=gd(),ids=byId(),names=byName(),out=[];tableList(d).forEach(function(T){for(var i=1;i<=T.per;i++){var s=d.seats[slotKey(T.n,i)];if(s)out.push(T.n+', '+seatLabel(s,resolve(s,ids,names)))}});$('paste').value=out.join('\n')}
 function synth(day,P,R){var list=ROSTER[day]||[],reg={},alive={},info={};
   (R||[]).forEach(function(e){reg[e.uid]=1;info[e.uid]=e});(P||[]).forEach(function(e){reg[e.uid]=1;alive[e.uid]=1;info[e.uid]=e});
   return list.map(function(t){var mem=[],a=0;t.m.forEach(function(m){if(m[0]&&reg[m[0]]){var x=info[m[0]]||{};if(alive[m[0]])a++;mem.push({uid:m[0],nick:x.nick||m[1],isPlaying:!!alive[m[0]],rank:x.rank==null?null:x.rank,rankScore:0,bountyScore:0})}});
@@ -559,7 +589,10 @@ $('addGame').onclick=function(){var dlg=$('dlg');dlg.textContent='';dlg.appendCh
 $('setCurrent').onclick=function(){var r=row();if(!r)return;rows.forEach(function(x){x.is_current=(x===r)});fillPreset();touch();say('스태프 화면이 이 대회를 보여 줍니다.')};
 $('applyCfg').onclick=function(){var d=gd();if(!row())return;function n(id,lo,hi,def){var v=parseInt($(id).value,10);return isNaN(v)?def:Math.max(lo,Math.min(hi,v))}
   d.tables=n('cfgTables',1,400,d.tables);d.per=n('cfgPer',1,4,d.per);d.cols=n('cfgCols',1,20,d.cols);d.size=n('cfgSize',1,9,d.size);
-  Object.keys(d.seats).forEach(function(k){var p=k.split('-');if(+p[0]>d.tables||+p[1]>d.per)delete d.seats[k]});setCfg(d);touch();render()};
+  if(!parseFloor(d.floor).length)Object.keys(d.seats).forEach(function(k){var p=k.split('-');if(+p[0]>d.tables||+p[1]>d.per)delete d.seats[k]});setCfg(d);touch();render()};
+$('presetFloor').onclick=function(){$('cfgFloor').value=FLOOR_PRESET;$('cfgFloor').focus();say('APL 12월 도면을 불러왔습니다. 「도면 배치 적용」을 눌러야 반영됩니다.')};
+$('applyFloor').onclick=function(){var r=row();if(!r)return;var L=parseFloor($('cfgFloor').value);if(!L.length){say('읽을 수 있는 테이블이 없습니다. 「번호:열,행」 형식으로 넣어 주세요.');return}r.config=Object.assign({},r.config||{},{floor:fmtFloor(L)});$('cfgFloor').blur();touch();render();say('도면 배치 적용 · 테이블 '+L.length+'개')};
+$('clearFloor').onclick=function(){var r=row();if(!r)return;confirmDlg('도면 배치를 끄고 직사각형 배열로 돌아갈까요? 팀 배치는 지워지지 않습니다.','직사각형 배열로',function(){r.config=Object.assign({},r.config||{},{floor:''});touch();render()})};
 $('applyPaste').onclick=applyPaste;$('exportPaste').onclick=exportPaste;
 $('autoRank').onclick=function(){autoFill(function(a,b){return (+a.teamId)-(+b.teamId)})};
 $('autoName').onclick=function(){autoFill(function(a,b){return a.name.localeCompare(b.name,'ko')})};

@@ -47,7 +47,7 @@ grant execute on function public.team_seatmap_check(text), public.team_seatmap_s
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 2026-12-16 추가: 여러 스태프 동시 접속
---   1) 인원 체크(확인 · 워닝 · 워닝 해소 · 어뷰징 · 어뷰징 장한 확인)를 서버에 저장해 스태프끼리 공유
+--   1) 인원 체크(인원확인 · 인원미달 · 경고 · 관리자 확정)를 서버에 저장해 스태프끼리 공유
 --   2) 세팅 화면을 여럿이 열어도 서로 덮어쓰지 않도록 저장 시 최신 여부 확인
 -- 표에는 읽기 정책을 두지 않는다. 스태프 코드나 관리자 키를 가진 사람만 함수로 읽고 쓴다.
 create table if not exists public.team_seatmap_staff (
@@ -59,7 +59,7 @@ create table if not exists public.team_seatmap_headcount (
   game_id text not null,
   round int not null check (round in (1, 2)),
   team_key text not null,
-  status text not null default '' check (status in ('', 'ok', 'warn', 'clear', 'abuse', 'abuse_confirmed')),
+  status text not null default '',
   reg int,
   seen int,
   seen2 int,
@@ -69,6 +69,13 @@ create table if not exists public.team_seatmap_headcount (
   updated_at timestamptz not null default now(),
   primary key (game_id, round, team_key)
 );
+-- 2026-12-21 추가: 인원확인 · 인원미달 · 경고를 처음 상태에서 바로 올리고, 인원미달 · 경고는 관리자가 확정한다.
+--   raised_at = 처음 올린 시각(by_name 이 올린 시각), conf_name · conf_at = 확정한 관리자와 시각
+alter table public.team_seatmap_headcount add column if not exists raised_at timestamptz;
+alter table public.team_seatmap_headcount add column if not exists conf_name text;
+alter table public.team_seatmap_headcount add column if not exists conf_at timestamptz;
+alter table public.team_seatmap_headcount drop constraint if exists team_seatmap_headcount_status_check;
+alter table public.team_seatmap_headcount add constraint team_seatmap_headcount_status_check check (status in ('', 'ok', 'warn', 'clear', 'abuse', 'warn_confirmed', 'abuse_confirmed'));
 create table if not exists public.team_seatmap_headcount_log (
   id bigint generated always as identity primary key,
   game_id text not null,
@@ -130,13 +137,15 @@ declare
   v_to text := coalesce(p_status, '');
   v_from text;
   v_ok boolean;
+  v_conf boolean;
+  v_now timestamptz := clock_timestamp();
   cur public.team_seatmap_headcount%rowtype;
 begin
   if v_role is null then raise exception 'forbidden' using errcode = '42501'; end if;
   if p_game_id is null or p_game_id !~ '^[A-Za-z0-9_]{8,64}$' then raise exception 'bad game id'; end if;
   if p_round is null or p_round not in (1, 2) then raise exception 'bad round'; end if;
   if p_team_key is null or length(p_team_key) < 1 or length(p_team_key) > 80 then raise exception 'bad team key'; end if;
-  if v_to not in ('', 'ok', 'warn', 'clear', 'abuse', 'abuse_confirmed') then raise exception 'bad status'; end if;
+  if v_to not in ('', 'ok', 'warn', 'clear', 'abuse', 'warn_confirmed', 'abuse_confirmed') then raise exception 'bad status'; end if;
   if v_name = '' then raise exception '이름을 넣어 주세요.'; end if;
   if p_reg is not null and (p_reg < 0 or p_reg > 99) then raise exception 'bad reg'; end if;
   if p_seen is not null and (p_seen < 0 or p_seen > 99) then raise exception 'bad seen'; end if;
@@ -154,32 +163,42 @@ begin
     return jsonb_build_object('ok', false, 'conflict', true, 'row', case when cur.game_id is null then null else to_jsonb(cur) end);
   end if;
 
+  -- 인원확인(ok) · 인원미달(warn) · 경고(abuse)는 처음 상태에서 바로 올린다. 확정(_confirmed)은 관리자만.
   v_ok := case v_from
-    when '' then v_to in ('ok', 'warn')
+    when '' then v_to in ('ok', 'warn', 'abuse', 'warn_confirmed', 'abuse_confirmed')
     when 'ok' then v_to in ('')
-    when 'warn' then v_to in ('', 'clear', 'abuse')
-    when 'clear' then v_to in ('warn')
-    when 'abuse' then v_to in ('warn', 'abuse_confirmed')
+    when 'warn' then v_to in ('', 'clear', 'abuse', 'warn_confirmed')
+    when 'clear' then v_to in ('warn', '')
+    when 'abuse' then v_to in ('', 'warn', 'abuse_confirmed')
+    when 'warn_confirmed' then v_to in ('warn')
     when 'abuse_confirmed' then v_to in ('abuse')
     else false end;
   if not v_ok then raise exception '지금 상태에서는 그렇게 바꿀 수 없습니다.'; end if;
-  if (v_to = 'abuse_confirmed' or v_from = 'abuse_confirmed') and v_role <> 'admin' then
-    raise exception '어뷰징 장한 확인은 관리자 키로만 바꿀 수 있습니다.' using errcode = '42501';
+  v_conf := v_to in ('warn_confirmed', 'abuse_confirmed');
+  if (v_conf or v_from in ('warn_confirmed', 'abuse_confirmed')) and v_role <> 'admin' then
+    raise exception '확정은 관리자 키로만 바꿀 수 있습니다.' using errcode = '42501';
   end if;
 
-  insert into public.team_seatmap_headcount as h (game_id, round, team_key, status, reg, seen, seen2, note, by_name, by_role, updated_at)
+  insert into public.team_seatmap_headcount as h (game_id, round, team_key, status, reg, seen, seen2, note, by_name, by_role, raised_at, conf_name, conf_at, updated_at)
   values (p_game_id, p_round, p_team_key, v_to,
           p_reg,
-          case when v_to = 'warn' then p_seen end,
+          case when v_to in ('warn', 'abuse', 'warn_confirmed', 'abuse_confirmed') then p_seen end,
           null,
-          left(coalesce(p_note, ''), 200), v_name, v_role, clock_timestamp())
+          left(coalesce(p_note, ''), 200), v_name, v_role, v_now,
+          case when v_conf then v_name end, case when v_conf then v_now end, v_now)
   on conflict (game_id, round, team_key) do update set
     status = excluded.status,
     reg = case when v_to = '' then null else coalesce(p_reg, h.reg) end,
-    seen = case when v_to = '' then null when v_to = 'warn' and v_from = '' then p_seen else h.seen end,
-    seen2 = case when v_to in ('clear', 'abuse') and v_from = 'warn' then p_seen when v_to in ('', 'warn') then null else h.seen2 end,
+    seen = case when v_to = '' then null when v_from = '' and v_to in ('warn', 'abuse', 'warn_confirmed', 'abuse_confirmed') then p_seen else h.seen end,
+    seen2 = case when v_to in ('clear', 'abuse') and v_from = 'warn' then p_seen when v_to in ('', 'warn') and v_from <> 'warn_confirmed' then null else h.seen2 end,
     note = case when v_to = '' then '' when p_note is null then h.note else left(p_note, 200) end,
-    by_name = excluded.by_name, by_role = excluded.by_role, updated_at = excluded.updated_at
+    -- 확정하거나 확정을 취소할 때는 처음 올린 사람을 그대로 둔다
+    by_name = case when v_from in ('warn', 'abuse') and v_conf then h.by_name when v_from in ('warn_confirmed', 'abuse_confirmed') then h.by_name else excluded.by_name end,
+    by_role = case when v_from in ('warn', 'abuse') and v_conf then h.by_role when v_from in ('warn_confirmed', 'abuse_confirmed') then h.by_role else excluded.by_role end,
+    raised_at = case when v_from in ('warn', 'abuse') and v_conf then coalesce(h.raised_at, h.updated_at) when v_from in ('warn_confirmed', 'abuse_confirmed') then h.raised_at else excluded.raised_at end,
+    conf_name = case when v_conf then v_name else null end,
+    conf_at = case when v_conf then v_now else null end,
+    updated_at = excluded.updated_at
   returning * into cur;
 
   insert into public.team_seatmap_headcount_log (game_id, round, team_key, prev_status, status, reg, seen, seen2, note, by_name, by_role, at)

@@ -41,6 +41,7 @@ main{padding:14px 16px 60px}
 .nm{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gd{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .reg{font-size:20px;font-weight:900;margin-top:2px}
+.capnote{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:#8a5a00;border-radius:5px;padding:1px 7px;margin-top:2px}
 .sub{font-size:12px;color:var(--mut)}
 .onsite{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px}
 .onsite button{width:44px;height:44px;line-height:1;font-size:16px}
@@ -275,6 +276,10 @@ function byName(){var m={};live.entries.forEach(function(e){var k=norm(e.name);(
 function resolve(seat,ids,names){if(!seat)return null;if(seat.id&&ids[seat.id])return ids[seat.id];
   if(seat.name){var c=names[norm(seat.name)];if(c&&c.length===1)return c[0];if(c&&c.length>1&&seat.guild){for(var i=0;i<c.length;i++)if(norm(c[i].guildName)===norm(seat.guild))return c[i]}}return null}
 function seatLabel(seat,team){return team?team.name:(seat.name||('팀 '+seat.id))}
+var CAPS={'12-23':{'고구마깡':3,'싹싹동치미':3},'12-24':{'할거면좀빨리들말하라고':3},'12-25':{'01':3,'05대장':3}};
+// 팀 정원: 자리에 직접 넣은 값 > 명단에서 아는 값(티켓 회수·3인 팀) > 대회 기본 정원
+function capDay(){var r=row(),c=(r&&r.config&&r.config.roster)||'';if(CAPS[c])return c;var m=String((r&&r.label)||'').match(/(23|24|25)/);return m?'12-'+m[1]:''}
+function capOf(seat,team,size){if(seat&&seat.cap>=1&&seat.cap<=size)return seat.cap;var t=CAPS[capDay()],nm=team?team.name:(seat&&seat.name)||'';if(t){for(var k in t)if(norm(k)===norm(nm))return Math.min(t[k],size)}return size}
 function statusOf(team,size){if(live.syn&&!live.at)return {c:'',t:'명단 수신 대기'};if(!team||(team.syn&&!team.memberCount))return {c:'s-none',t:'미등록'};var out=!!(team.allEliminated||(live.started&&team.aliveCount===0));
   if(team.memberCount>=size)return {c:'s-ok',t:'전원 등록',out:out};return {c:'s-part',t:'일부 등록 · '+(size-team.memberCount)+'명 미등록',out:out}}
 function touch(){if(!admin)return;rowsApplied=++rowsRequest;var r0=row();if(r0)r0._dirty=true;dirty=true;setSave('저장 대기','warn');clearTimeout(saveT);saveT=setTimeout(doSave,700)}
@@ -305,13 +310,13 @@ function render(){
       var key=slotKey(t,i),seat=d.seats[key],s=el('div','slot');
       if(!seat){s.appendChild(el('div','empty',admin?'빈자리 · 눌러서 팀 배치':'빈자리'));if(admin){s.classList.add('click');s.onclick=function(){pickFor(key)}}if(filter!=='all'||q)s.classList.add('hide');else shown++;box.appendChild(s);return}
       var team=resolve(seat,ids,names);if(team)placed[team.teamId]=1;
-      var stt=statusOf(team,d.size),ok=hkey(seat),on=d.onsite[ok];
+      var cap=capOf(seat,team,d.size),stt=statusOf(team,cap),ok=hkey(seat),on=d.onsite[ok];
       var reg=live.syn&&!live.at?null:team?team.memberCount:0,mis=(reg!=null&&on!=null&&on!==reg);
       st.placed++;if(stt.c==='s-ok')st.ok++;else if(stt.c==='s-part')st.part++;else if(stt.c==='s-none')st.none++;if(stt.out)st.out++;if(mis)st.mis++;
       s.className='slot fill '+stt.c+(stt.out?' is-out':'');
       s.appendChild(el('div','nm',seatLabel(seat,team)));
       s.appendChild(el('div','gd',team?(team.guildName||''):(seat.guild||'')));
-      s.appendChild(el('div','reg','레지 '+(reg==null?'–':reg)+'/'+d.size));
+      s.appendChild(el('div','reg','레지 '+(reg==null?'–':reg)+'/'+cap));if(cap<d.size)s.appendChild(el('div','capnote','정원 '+cap+'명 팀'));
       s.appendChild(el('div','sub',stt.t+(team&&live.started&&!(team.syn&&!team.memberCount)?(stt.out?' · 전원 탈락':' · 생존 '+team.aliveCount)+(team.syn?'':' · '+team.rank+'위'):'')));
       if(admin||on!=null){var o=el('div','onsite');o.appendChild(el('span',null,'현장 확인'));var val=el('b',mis?'mis':null,on==null?'–':String(on));
         if(admin){var minus=el('button',null,'−'),plus=el('button',null,'+');
@@ -333,8 +338,8 @@ function render(){
         var nmT=seatLabel(seat,team);
         if(ck===''){
           addB('인원확인',function(){submit('ok',{reg:reg})});
-          addB('인원미달',function(){countDlg(nmT+' · 인원미달 올리기',reg,d.size,'인원미달 올리기',function(n,memo){submit('warn',{reg:reg,seen:n,note:memo})})});
-          addB('경고',function(){countDlg(nmT+' · 경고 올리기',reg,d.size,'경고 올리기',function(n,memo){submit('abuse',{reg:reg,seen:n,note:memo})})})}
+          addB('인원미달',function(){countDlg(nmT+' · 인원미달 올리기',reg,cap,'인원미달 올리기',function(n,memo){submit('warn',{reg:reg,seen:n,note:memo})})});
+          addB('경고',function(){countDlg(nmT+' · 경고 올리기',reg,cap,'경고 올리기',function(n,memo){submit('abuse',{reg:reg,seen:n,note:memo})})})}
         if(ck==='ok')addB('되돌리기',function(){submit('')});
         if(ck==='warn'||ck==='clear')addB('미달 해소',function(){submit('')});
         if(ck==='abuse')addB('경고 해소',function(){submit('')});
@@ -416,9 +421,10 @@ function detail(key){
   var d=gd(),seat=d.seats[key],team=resolve(seat,byId(),byName()),dlg=$('dlg');dlg.textContent='';var p=key.split('-');
   dlg.appendChild(el('h2',null,seatLabel(seat,team)));
   dlg.appendChild(el('div','sub','테이블 '+p[0]+' · 자리 '+p[1]+(team&&team.guildName?' · '+team.guildName:'')));
+  if(admin){var cw=el('div','row');cw.style.margin='8px 0';cw.appendChild(el('span','sub','팀 정원'));var cnow=capOf(seat,team,d.size);for(var ci=1;ci<=d.size;ci++)(function(ci){var cb=el('button',ci===cnow?'pri':null,ci+'명');cb.onclick=function(){if(ci===capOf({name:seat.name},team,d.size))delete seat.cap;else seat.cap=ci;touch();dlg.close();render()};cw.appendChild(cb)})(ci);dlg.appendChild(cw)}
   if(live.syn&&!live.at)dlg.appendChild(el('p',null,'참가자 명단을 받는 중입니다.'));
   else if(team){
-    dlg.appendChild(el('p',null,'레지 '+team.memberCount+'/'+d.size+' · 생존 '+team.aliveCount+(team.syn?' · 본선 명단 기준':' · 팀 '+team.rank+'위 · '+Number(team.teamScore||0).toLocaleString()+'점')));
+    dlg.appendChild(el('p',null,'레지 '+team.memberCount+'/'+capOf(seat,team,d.size)+' · 생존 '+team.aliveCount+(team.syn?' · 본선 명단 기준':' · 팀 '+team.rank+'위 · '+Number(team.teamScore||0).toLocaleString()+'점')));
     var tb=el('table'),hr=el('tr');['닉네임','상태','개인 순위','순위 점수','바운티'].forEach(function(x){hr.appendChild(el('th',null,x))});tb.appendChild(hr);
     team.members.forEach(function(m){var r=el('tr');[m.nick,m.isPlaying?'플레이 중':'탈락',m.rank==null?'-':m.rank+'위',Number(m.rankScore||0).toLocaleString(),Number(m.bountyScore||0).toLocaleString()].forEach(function(x){r.appendChild(el('td',null,String(x)))});tb.appendChild(r)});
     dlg.appendChild(tb);

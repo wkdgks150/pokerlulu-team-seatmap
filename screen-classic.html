@@ -1,0 +1,106 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>팀전 본선 좌석 배치도</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;background:#171412;overflow:hidden}
+#stage{width:1920px;height:1080px;position:absolute;left:50%;top:50%;transform-origin:0 0;background:#F6F4F2;color:#171412;font-family:'Noto Sans KR',-apple-system,"Apple SD Gothic Neo",sans-serif}
+header{height:88px;background:#171412;color:#fff;display:flex;align-items:center;padding:0 36px;gap:26px}
+header h1{font-size:42px;font-weight:900;letter-spacing:-.01em}header h1 span{color:#E9662A}
+header h1,header .r{flex:none}header .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:30px;font-weight:900;color:#E9662A}
+header .r{margin-left:auto;font-size:23px;font-weight:700;color:#CFC6BF}header .r b{color:#fff;font-size:29px;margin:0 6px 0 20px}
+#floor{height:938px;padding:14px 24px 0 18px;display:grid;grid-template-columns:132px 150px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 54px;gap:0 12px}
+#stages{display:flex;flex-direction:column;gap:12px;padding-bottom:4px}
+.stg{flex:1;border:3px solid #171412;border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:23px;font-weight:900;text-align:center;line-height:1.2}
+.stg.main{flex:1.5;background:#171412;color:#fff}.stg small{font-size:14px;font-weight:700;color:#CFC6BF;margin-top:4px}
+#others{display:grid;gap:8px 0}
+.oz{border-radius:12px;background:#E7E2DD;color:#6B625C;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;font-weight:700;text-align:center;line-height:1.3}
+.oz b{font-size:24px;font-weight:900;color:#4D453F}.oz.sm{font-size:15px}
+#zone,#others,#stages{min-height:0;min-width:0}#zone{display:grid;gap:8px 10px}
+.g{border-radius:10px;background:#E7E2DD;color:#8A7F77;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.aisle{display:flex;align-items:center;gap:14px;color:#8A7F77;font-size:16px;font-weight:700}.aisle:before,.aisle:after{content:"";flex:1;border-top:2px dashed #CFC6BF}
+.t{background:#fff;border:2px solid #E4DDD7;border-radius:12px;display:flex;align-items:center;overflow:hidden;min-width:0}
+.t .n{width:70px;align-self:stretch;background:#E9662A;color:#171412;font-size:36px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+.t .tm{flex:1;min-width:0;padding:0 10px}
+.t .tm div{font-size:22px;font-weight:700;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t .tm div small{font-size:13px;font-weight:500;color:#8A7F77;margin-left:6px}
+.t .tm div+div{border-top:1px solid #EEE8E3}
+.t.p3 .tm div{font-size:18px;line-height:1.36}.t.p4 .tm div{font-size:15px;line-height:1.3}.t.p3 .tm small,.t.p4 .tm small{display:none}
+.t.spare{background:transparent;border:2px dashed #8A7F77}.t.spare .n{background:#D9D2CC;color:#4D453F;width:58px;font-size:28px}.t.spare .tm .x{font-size:16px;color:#8A7F77;font-weight:700}
+.sd{display:inline-block;width:28px;height:24px;line-height:24px;text-align:center;border-radius:6px;font-size:14px;font-weight:900;margin-right:7px;vertical-align:2px}.sd.l{background:#171412;color:#fff}.sd.r{background:#fff;color:#171412;box-shadow:inset 0 0 0 2px #171412}.sd.m{background:#E7E2DD;color:#171412;width:24px}
+#door{grid-column:1 / -1;display:flex;align-items:center;gap:18px;border-top:3px solid #171412;margin-top:6px;font-size:20px;font-weight:700;color:#4D453F}
+#door .ent{background:#171412;color:#fff;border-radius:8px;padding:5px 16px;font-weight:900;font-size:22px}
+#door .how{margin-left:auto;color:#171412}#door .how b{color:#B93F08}
+#door .nt{white-space:nowrap;color:#8A7F77;font-size:16px;font-weight:500}
+#pick{position:absolute;right:8px;top:92px;opacity:.15;font:13px sans-serif;max-width:220px}#pick:hover{opacity:1}
+.t.p4 .sd{height:18px;line-height:18px;vertical-align:0}
+#zone .notice{grid-column:1 / -1;align-self:center;text-align:center;font-size:40px;font-weight:800}
+#note.bad{color:#a3231c;font-weight:900}
+</style></head><body><div id="stage">
+<header><h1><span>포커룰루</span> 팀전 본선 좌석 배치</h1><span class="d" id="dlab"></span><div class="r"><b>09:30</b>체크인<b>10:00</b>경기 시작<b>11:00</b>등록·리바인 마감</div></header>
+<div id="floor">
+ <div id="stages"><div class="stg">무대</div><div class="stg main">메인 무대<small>대회장 왼쪽</small></div><div class="stg">무대</div></div>
+ <div id="others"></div>
+ <div id="zone"></div>
+ <div id="door"><span class="ent">▼ 출입구 쪽</span><span><span class="sd l">◀</span>테이블의 무대 쪽 절반 &nbsp; <span class="sd r">▶</span>반대쪽 절반</span><span class="nt" id="note"></span><span class="how"><b>①</b> QR 체크인 <b>②</b> 「본선 등록하기」 <b>③</b> 우리 팀 테이블에 앉기</span></div>
+</div>
+<select id="pick"></select>
+</div>
+<script>
+// 좌석 배치표(장내 스크린용). 자리 맵과 같은 배치 데이터를 읽는다. 주소 뒤 ?g=대회ID 로 대회를 고르고, 없으면 「스태프 화면 표시 중」 대회를 쓴다.
+var SB='https://agabjvsbmvpmryyavhsj.supabase.co',AK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFnYWJqdnNibXZwbXJ5eWF2aHNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4MDUxMzcsImV4cCI6MjA4NjM4MTEzN30.BUkg4iEQshxv0ZnkARTyqOhO1RVC7HLScGafmrCjpAQ',PRESET="93:0,3s 94:0,4s 95:0,5s 23:1,3 24:1,4 25:1,5 61:1,7 62:1,8 63:1,9 64:1,10 65:1,11 28:2,3 29:2,4 30:2,5 66:2,7 67:2,8 68:2,9 69:2,10 70:2,11 33:3,3 34:3,4 35:3,5 71:3,7 72:3,8 73:3,9 74:3,10 75:3,11 38:4,3 39:4,4 76:4,8 77:4,9 78:4,10 79:4,11",EXAMPLE={"12-23": [["고구마깡", "깡지깡지"], ["개츠비B팀", "개츠비의결정"], ["소벨냥4팀", "소벨냥아치"], ["찐따들", "찐따들"], ["개츠비D팀", "개츠비의결정"], ["굿럭", "우리만굿럭"], ["코인원정대", "코인원정대"], ["개츠비2G팀", "개츠비의결정2"], ["노빠꾸", "안봤다올인"], ["에이스", "안녕하세요유리사찡입니다"], ["리사와1584", "1584"], ["매운새우깡", "깡지깡지"], ["녹행배송", "녹행수딧"], ["싹싹동치미", "소라홀덤과싹싹김치"], ["소작농의노비들", "TripleS"], ["피쉬", "DeepStackClub"], ["덕파민팀2", "덕파민패밀리"], ["패닉진슈맹", "패닉진슈맹"], ["아쌔와아이들", "내꿈은바인왕2"], ["TeamTriton", "TeamTriton"], ["늙크크", "분유값헌터"], ["쟈키쟈키", "뚝섬유원지"], ["유리사와아이들", "안녕하세요유리사찡입니다"], ["패잔병들", "패잔병"], ["PRO1", "PRO"], ["찌오2", "찌랭이홀덤TV5"], ["청소삼촌들", "TripleS"], ["소예없는소예팀", "TripleS"], ["TeamMNF1", "TeamMNF"], ["신즈업", "우리만굿럭"], ["엣디의동물원", "엣디와엣취단"], ["크로커스", "Crocus"], ["팀리올", "TEAM리올"], ["엣디의줴줴이야", "엣디와엣취단"], ["홀즐아사", "홀즐아사"], ["운빨로드", "운빨로드"], ["가보자이잇", "사냥꾼"], ["U1", "Rs클랜"], ["APL예선", "Freeze"], ["카다시", "핑핑유니버스"], ["정예린팀", "찌랭이홀덤TV4"], ["유엣D루피", "엣디와엣취단"], ["PRO2", "PRO"], ["도너츠124", "도너츠"], ["찌랭팀210소대", "찌랭이홀덤TV2"], ["장혁보유국", "자격보유국"], ["햇님과추종자들", "햇님과추종자들"], ["윈터무새", "윈터홀덤"], ["1번선발대", "킹수조x긍정이"], ["매버릭스", "매버릭스"], ["초청팀 1", "초청 길드"], ["초청팀 2", "초청 길드"], ["초청팀 3", "초청 길드"], ["초청팀 4", "초청 길드"], ["초청팀 5", "초청 길드"], ["초청팀 6", "초청 길드"], ["초청팀 7", "초청 길드"], ["초청팀 8", "초청 길드"], ["초청팀 9", "초청 길드"], ["초청팀 10", "초청 길드"]], "12-24": [["막차나이스", "소레어코리아"], ["내바지속에딥스택", "내바지속에딥스택"], ["마깐", "도너츠"], ["망이애씨", "윤슬이싹쓸이"], ["소희팀", "소벨냥아치"], ["코코넛84", "코코"], ["뚜합지졸", "뚜미원정대"], ["지독한녀석들", "지독한녀석들"], ["텔레토비친구들", "텔레토비"], ["찌랭팀203소대", "찌랭이홀덤TV2"], ["Q티나", "TripleS2"], ["잭듀스4팀", "JDeuce잭듀스"], ["도파민중독자들", "도파민중독자들"], ["장카설유엣디", "엣디와엣취단"], ["코인졸업반", "코인졸업반"], ["구디핵잠수함", "구디핵잠수함"], ["U2", "Rs클랜"], ["룰루라드", "LadPark"], ["엑셀링", "마스터링"], ["개츠비C팀", "개츠비의결정"], ["김치포커", "김치"], ["석주니와아재들", "슬기로운홀덤생활"], ["뚜비두밥", "뚜미원정대"], ["뚜벤져스", "뚜미원정대"], ["짹레이즈", "분유값헌터"], ["소예연합5팀", "TripleS2"], ["코알라13분대", "TEAMKOALA2"], ["밥먹듯탈퇴하고모인팀", "Apl"], ["코알라15분대", "TEAMKOALA2"], ["보석함", "서바이벌매니아"], ["홀즐아사11", "홀즐아사"], ["광주레전더리", "킹수조x긍정이"], ["U5", "Rs클랜"], ["연두의환장", "연두해요S2"], ["크로커스", "Crocus"], ["포카드홀덤펍", "포카드"], ["소예없는소예팀", "TripleS"], ["잭듀스1팀", "JDeuce잭듀스"], ["하츠", "하츠"], ["홀덤펍백과", "홀덤펍백과"], ["이에스스튜디오No5", "ESSTUDIO"], ["aof신", "도너츠홈게임"], ["1군", "운빨로드"], ["청소삼촌들", "TripleS"], ["에이시스", "우리만굿럭"], ["할거면좀빨리들말하라고", "소레어코리아"], ["김현배", "김현배"], ["간잽이", "분유값헌터"], ["런닝크루팀", "건대빅스택"], ["PRO1", "PRO"], ["초청팀 1", "초청 길드"], ["초청팀 2", "초청 길드"], ["초청팀 3", "초청 길드"], ["초청팀 4", "초청 길드"], ["초청팀 5", "초청 길드"], ["초청팀 6", "초청 길드"], ["초청팀 7", "초청 길드"], ["초청팀 8", "초청 길드"], ["초청팀 9", "초청 길드"], ["초청팀 10", "초청 길드"]], "12-25": [["인간시대의끝이도래했다", "뚝섬유원지"], ["03", "운빨로드2"], ["코알라15분대", "TEAMKOALA2"], ["더블데이투", "AIRLINE"], ["U4", "Rs클랜"], ["홀덤은스포츠다", "홀스"], ["소예없는소예팀", "TripleS"], ["노르웨이", "노르웨이"], ["밥먹듯탈퇴하고모인팀", "Apl"], ["FishNChips", "로티하우스"], ["하츠", "하츠"], ["토끼들의반란", "토끼의반란"], ["지독한녀석들", "지독한녀석들"], ["비밀", "비밀"], ["홀빠남1", "홀빠남"], ["찌오1", "찌랭이홀덤TV5"], ["Team2", "패닉진슈맹"], ["간잽이", "분유값헌터"], ["막차나이스", "소레어코리아"], ["2번선발대", "킹수조x긍정이"], ["포카드", "fourcard"], ["올린콜이야", "올린할게요"], ["ES랭구7팀", "홀덤랭구"], ["감자깡", "깡지깡지"], ["소희팀", "소벨냥아치"], ["Ahtty히로팀", "AHTTY"], ["로홀스플랜", "로홀"], ["도파민중독자들", "도파민중독자들"], ["앵남하경", "모먼트"], ["말로안해", "로티하우스"], ["에이제이민", "에이제이민"], ["01", "운빨로드2"], ["인스파이어1", "인스파이어"], ["개츠비D팀", "개츠비의결정"], ["로얄플러쉬", "콜은수학이다"], ["소작농의노비들", "TripleS"], ["도레배낭", "어수홀덤길드"], ["바인왕3팀", "내꿈은바인왕"], ["포커냥이", "포커냥이"], ["창준칩", "모먼트"], ["장카설유엣디", "엣디와엣취단"], ["05대장", "아이덴티티이건우"], ["마한경태", "모먼트"], ["뚜벤져스", "뚜미원정대"], ["울세이너", "안녕하세요유리사찡입니다"], ["햇님과추종자들", "햇님과추종자들"], ["매버릭스", "매버릭스"], ["엑셀링", "마스터링"], ["크로커스", "Crocus"], ["FOURSUK", "내꿈은바인왕"], ["초청팀 1", "초청 길드"], ["초청팀 2", "초청 길드"], ["초청팀 3", "초청 길드"], ["초청팀 4", "초청 길드"], ["초청팀 5", "초청 길드"], ["초청팀 6", "초청 길드"], ["초청팀 7", "초청 길드"], ["초청팀 8", "초청 길드"], ["초청팀 9", "초청 길드"], ["초청팀 10", "초청 길드"]]};
+var GHOST={1:{0:91,1:21,2:26,3:31,4:36},2:{0:92,1:22,2:27,3:32,4:37}};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function parseFloor(s){var out=[],seen={},pos={};String(s||'').split(/[\s;]+/).forEach(function(tok){if(!tok)return;var m=tok.match(/^(\d{1,3}):(\d{1,2}),(\d{1,2})(?:,([1-4]))?(s)?$/);if(!m){out.invalid=true;return}var n=+m[1],xy=+m[2]+','+(+m[3]);if(!n||n>400||seen[n]||pos[xy]){out.invalid=true;return}seen[n]=pos[xy]=1;out.push({n:n,c:+m[2],r:+m[3],per:m[4]?+m[4]:0,spare:!!m[5]})});return out}
+function notice(t){var z=document.getElementById('zone');z.style.gridTemplateColumns=z.style.gridTemplateRows='';z.innerHTML='<div class="notice">'+esc(t)+'</div>';document.getElementById('others').textContent='';document.getElementById('dlab').textContent='';document.getElementById('note').textContent=''}
+function draw(label,floorStr,seats,perDefault,note){
+  var F=parseFloor(floorStr||PRESET),maxC=0,maxR=0,minC=99,minR=99,used={},mx={};
+  if(!F.length||F.invalid){notice('도면 오류 · 배치 설정을 확인해 주세요');return}
+  Object.keys(seats).forEach(function(k){var p=k.split('-');mx[+p[0]]=Math.max(mx[+p[0]]||0,+p[1])});
+  F.forEach(function(x){maxC=Math.max(maxC,x.c);maxR=Math.max(maxR,x.r);minC=Math.min(minC,x.c);minR=Math.min(minR,x.r);used[x.r]=1});
+  var spareUsed=F.some(function(x){return x.spare&&mx[x.n]}),cols=[],c;
+  for(c=minC;c<=maxC;c++){var allSpare=F.filter(function(x){return x.c===c}).every(function(x){return x.spare});cols.push(allSpare&&!spareUsed?'0.55fr':'1fr')}
+  // APL 상단의 다른 이벤트는 실제 팀전 테이블과 겹치지 않을 때만 표시한다.
+  var apl=minR===3&&maxR===11&&minC===0&&maxC===4&&!used[6],first=apl?1:minR,r,rows=[];
+  for(r=first;r<=maxR;r++)rows.push(r);
+  var tpl=rows.map(function(r){return apl&&r<=2?'38px':(used[r]?'minmax(0,1fr)':'26px')}).join(' ');
+  var z=document.getElementById('zone');z.style.gridTemplateColumns=cols.join(' ');z.style.gridTemplateRows=tpl;
+  var o=document.getElementById('others');o.style.gridTemplateRows=tpl;
+  o.innerHTML=apl?'<div class="oz sm" style="grid-row:1 / span 2">다른 이벤트</div><div class="oz" style="grid-row:3 / span 3"><b>1~20번</b>다른 이벤트</div><div class="oz" style="grid-row:7 / span 5"><b>41~60번</b>다른 이벤트</div>':'';
+  var h='';
+  if(apl)for(r=1;r<=2;r++)for(c=minC;c<=maxC;c++){var gn=(GHOST[r]||{})[c];if(gn)h+='<div class="g" style="grid-column:'+(c-minC+1)+';grid-row:'+r+'">'+gn+'번</div>'}
+  rows.forEach(function(r){if(!(apl&&r<=2)&&!used[r])h+='<div class="aisle" style="grid-column:1 / -1;grid-row:'+(r-first+1)+'">통로</div>'});
+  var teams=0;
+  F.forEach(function(x){var per=Math.max(x.per||perDefault||2,mx[x.n]||0),list=[],i;for(i=1;i<=per;i++){var s=seats[x.n+'-'+i];if(s){list.push({seat:s,index:i});teams++}}
+    var body;if(!list.length)body=x.spare?'<div class="x">예비</div>':'<div>&nbsp;</div>';
+    else body=list.map(function(item){var s=item.seat,i=item.index,mark=per===2?'<span class="sd '+(i===2?'r':'l')+'">'+(i===2?'▶':'◀')+'</span>':(per>2?'<span class="sd m">'+i+'</span>':'');return '<div>'+mark+'<span class="tn">'+esc(s.name)+'</span>'+(s.guild?'<small>'+esc(s.guild)+'</small>':'')+'</div>'}).join('');
+    h+='<div class="t'+(x.spare?' spare':'')+(list.length>=4?' p4':list.length===3?' p3':'')+'" style="grid-column:'+(x.c-minC+1)+';grid-row:'+(x.r-first+1)+'"><div class="n">'+x.n+'</div><div class="tm">'+body+'</div></div>'});
+  var missing=Object.keys(seats).length-teams,nt=document.getElementById('note');
+  z.innerHTML=h;fitNames();document.getElementById('dlab').textContent=label||'';
+  nt.className=missing||!teams||!floorStr?'bad':'';
+  nt.textContent=(note?note+' · ':'')+(missing?'도면 밖 '+missing+'팀 · ':'')+(teams?'테이블 '+F.filter(function(x){return !x.spare}).length+'개 · '+teams+'팀':'배치된 팀 없음');}
+// 길드명보다 팀명이 먼저 읽히도록 공간이 모자란 행만 조정한다.
+function fitNames(){
+  document.querySelectorAll('.tm .tn').forEach(function(n){
+    var line=n.parentElement,g=line.querySelector('small'),size=parseFloat(getComputedStyle(n).fontSize);
+    var space=line.getBoundingClientRect().right-n.getBoundingClientRect().left,w=n.getBoundingClientRect().width;
+    if(g&&space-w<25)g.style.display='none';
+    if(w>space&&space>0)n.style.fontSize=Math.max(14,Math.floor(size*space/w))+'px'})}
+if(document.fonts)document.fonts.ready.then(fitNames);
+function example(day){var ts=EXAMPLE[day]||EXAMPLE['12-23'],seats={},order=parseFloor(PRESET).filter(function(x){return !x.spare}).map(function(x){return x.n}).sort(function(a,b){return a-b});
+  order.forEach(function(n,i){[0,1].forEach(function(j){var t=ts[i*2+j];if(t)seats[n+'-'+(j+1)]={name:t[0],guild:t[1]}})});
+  draw({'12-23':'12/23 (수)','12-24':'12/24 (목)','12-25':'12/25 (금)'}[day]||'',PRESET,seats,2,'예시 배치')}
+var Q=new URLSearchParams(location.search),rowsCache=[],curId=Q.get('g')||'';
+var lastError='',request=0;
+function show(){var pinned=Q.get('g'),r=rowsCache.find(function(x){return pinned?x.game_id===pinned:x.is_current}),p=document.getElementById('pick');
+  if(!r){p.value='';notice(lastError?'배치 읽기 실패 · 다시 시도 중':pinned?'선택한 대회 없음':'진행 대회 없음');return}
+  curId=r.game_id;var c=r.config||{};draw(r.label||'',c.floor||'',r.seats||{},c.per||2,c.floor?'':'도면 미설정 · 기본 도면 사용');p.value=curId;
+  if(lastError){var nt=document.getElementById('note');nt.className='bad';nt.textContent=lastError}}
+function load(){var seq=++request,ctrl=new AbortController(),tm=setTimeout(function(){ctrl.abort()},12000);
+  fetch(SB+'/rest/v1/team_seatmap?select=game_id,label,is_current,config,seats&order=label.asc',{cache:'no-store',signal:ctrl.signal,headers:{apikey:AK,Authorization:'Bearer '+AK}}).then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(rs){
+    if(seq!==request)return;if(!Array.isArray(rs))throw 0;lastError='';rowsCache=rs;var p=document.getElementById('pick');p.innerHTML=rowsCache.map(function(x){return '<option value="'+esc(x.game_id)+'">'+esc(x.label||x.game_id)+(x.is_current?' · 표시 중':'')+'</option>'}).join('');show()
+  }).catch(function(){if(seq!==request)return;lastError='배치 갱신 실패 · 이전 배치 표시 중';if(!rowsCache.length)notice('배치 읽기 실패 · 다시 시도 중');else show()}).finally(function(){clearTimeout(tm)})}
+document.getElementById('pick').onchange=function(){curId=this.value;Q.set('g',curId);show()};
+function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080),e=document.getElementById('stage');e.style.transform='scale('+s+') translate(-50%,-50%)'}
+addEventListener('resize',fit);fit();
+if(Q.has('example'))example(Q.get('d')||'12-23');
+else{notice('배치 불러오는 중');load();setInterval(load,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});addEventListener('online',load)}
+</script></body></html>

@@ -596,7 +596,8 @@ function connect(retry){
       var a=d.playingEntries||[],b=d.resultEntries||[],total=Number(d.total);
       if(!Array.isArray(a)||!Array.isArray(b)||d.total==null||!Number.isSafeInteger(total)||total<0||
          (pg.total!=null&&pg.total!==total)){incomplete();return}
-      if(a.concat(b).some(function(e){if(!e||e.uid==null||e.uid===''||pg.seen[e.uid])return true;pg.seen[e.uid]=1;return false})){incomplete();return}
+      // 리엔트리한 사람은 같은 계정이 여러 번 나온다. 중복은 정상이다.
+      if(a.concat(b).some(function(e){return !e})){incomplete();return}
       pg.total=total;pg.P=pg.P.concat(a);pg.R=pg.R.concat(b);
       var count=pg.P.length+pg.R.length;
       if(count<total){

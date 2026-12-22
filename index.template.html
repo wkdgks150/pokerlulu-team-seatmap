@@ -115,6 +115,7 @@ header select,header .chip{max-width:100%;overflow-wrap:anywhere}
     <select id="preset" title="대회 선택"></select>
     <button id="addGame" class="adminOnly">대회 추가</button>
     <button id="setCurrent" class="adminOnly">스태프 화면에 이 대회 띄우기</button>
+    <button id="delGame2" class="adminOnly">대회 삭제</button>
     <span id="role" class="chip">스태프 화면</span>
     <span id="mapState" class="chip bad" style="display:none"></span>
     <span id="conn" class="chip">연결 전</span>
@@ -678,7 +679,9 @@ $('copyCfg').onclick=function(){var dlg=$('dlg');dlg.textContent='';dlg.appendCh
   if(!box.childNodes.length)box.appendChild(el('div',null,'다른 대회가 없습니다.'));dlg.appendChild(box);dlg.appendChild(closeBtn(dlg));dlg.showModal()};
 function confirmDlg(title,yes,fn){var dlg=$('dlg');dlg.textContent='';dlg.appendChild(el('h2',null,title));var rw=el('div','row');var y=el('button','pri',yes),n=el('button',null,'취소');y.onclick=function(){dlg.close();fn()};n.onclick=function(){dlg.close()};rw.appendChild(y);rw.appendChild(n);dlg.appendChild(rw);dlg.showModal()}
 $('clearSeats').onclick=function(){if(!row())return;confirmDlg('이 대회의 배치와 현장 확인 인원을 모두 비울까요?','비우기',function(){var r=row();r.seats={};r.onsite={};touch();render()})};
-$('delGame').onclick=function(){var r=row();if(!r)return;if(dirty||saving){say('배치 저장이 끝난 뒤 삭제해 주세요.',true);return}confirmDlg('「'+(r.label||r.game_id)+'」 대회와 그 배치를 삭제할까요?','삭제',function(){if(dirty||saving)return;rowsApplied=++rowsRequest;rpc('team_seatmap_delete',{p_key:akey,p_game_id:r.game_id}).then(function(){rowsApplied=++rowsRequest;rows=rows.filter(function(x){return x.game_id!==r.game_id});if(cur===r.game_id)choose(pickDefault());else fillPreset();say('삭제했습니다.')}).catch(function(e){say('삭제 실패: '+e.message)})})};
+$('delGame').onclick=$('delGame2').onclick=function(){var r=row();if(!r)return;if(dirty||saving){say('배치 저장이 끝난 뒤 삭제해 주세요.',true);return}
+  if(r.is_current&&rows.length>1){say('스태프 화면에 띄운 대회는 삭제할 수 없습니다. 다른 대회를 먼저 「스태프 화면에 이 대회 띄우기」로 지정해 주세요.',true);return}
+  confirmDlg('「'+(r.label||r.game_id)+'」 대회를 삭제할까요? 배치와 인원 체크 기록이 함께 지워지고 되돌릴 수 없습니다.','삭제',function(){if(dirty||saving)return;rowsApplied=++rowsRequest;rpc('team_seatmap_delete',{p_key:akey,p_game_id:r.game_id}).then(function(){rowsApplied=++rowsRequest;rows=rows.filter(function(x){return x.game_id!==r.game_id});if(cur===r.game_id)choose(pickDefault());else fillPreset();say('삭제했습니다.')}).catch(function(e){say('삭제 실패: '+e.message)})})};
 $('logout').onclick=function(){try{localStorage.removeItem(KEYLS)}catch(e){}location.href=location.pathname};
 Array.prototype.forEach.call(document.querySelectorAll('.filters button'),function(b){b.onclick=function(){filter=b.getAttribute('data-f');Array.prototype.forEach.call(document.querySelectorAll('.filters button'),function(x){x.classList.toggle('on',x===b)});render()}});
 $('q').oninput=render;$('dlg').addEventListener('close',render);

@@ -173,7 +173,7 @@ header select,header .chip{max-width:100%;overflow-wrap:anywhere}
         <div class="row" style="display:none"><button class="rbtn" data-r="1">1차 (10:05)</button><button class="rbtn" data-r="2">2차 (11:00)</button><button id="setRound">스태프 화면을 이 차수로 맞추기</button></div>
         <p class="note">스태프 화면에는 차수 버튼이 없습니다. 여기서 맞춘 차수를 따라갑니다.</p>
         <label style="margin-top:12px">테스트 배치 (본선 명단으로 일반 토너에서 수신 확인)</label>
-        <div class="row"><select id="rosterDay"><option value="">사용 안 함</option><option value="12-23">12/23 본선 명단</option><option value="12-24">12/24 본선 명단</option><option value="12-25">12/25 본선 명단</option><option value="all">3일 전체 명단</option></select><button id="testFill">이 명단으로 자동 배치</button><button id="regFill">등록한 팀만 자동 배치</button></div>
+        <div class="row"><select id="rosterDay"><option value="">사용 안 함</option><option value="12-23">12/23 본선 명단</option><option value="12-24">12/24 본선 명단</option><option value="12-25">12/25 본선 명단</option><option value="all">3일 전체 명단</option><option value="seats">이 배치의 팀원 계정 (개인전 토너 시험용)</option></select><button id="testFill">이 명단으로 자동 배치</button><button id="regFill">등록한 팀만 자동 배치</button></div>
         <p class="note">명단의 팀을 빈자리에 순서대로 채웁니다. 팀전 방식이 아닌 토너에서는 명단의 계정이 그 토너에 등록했는지와 생존 여부를 10초마다 읽어 팀별로 셉니다. 팀전 토너가 시작돼 팀 데이터가 들어오면 그쪽을 씁니다. 「사용 안 함」으로 두면 이전과 똑같이 동작합니다.</p>
         <label style="margin-top:12px">관리</label>
         <div class="row"><button id="exp">배치 파일로 내려받기</button><button id="copyCfg">다른 대회의 크기 설정 가져오기</button></div>
@@ -536,11 +536,13 @@ function applyPaste(){
     setCfg(d);touch();render()}
   say(plan.length+'줄 적용'+(grown.length?' · 팀 수 자동 확대 '+(F.length?grown.join(', ')+'번':'전체 '+per+'팀'):'')+(bad.length?' · 제외 '+bad.length+'줄 ('+bad.slice(0,4).join(', ')+')':''),!!(bad.length||grown.length))}
 function exportPaste(){var d=gd(),ids=byId(),names=byName(),out=[];tableList(d).forEach(function(T){for(var i=1;i<=T.per;i++){var s=d.seats[slotKey(T.n,i)];if(s)out.push(T.n+', '+seatLabel(s,resolve(s,ids,names)))}});$('paste').value=out.join('\n')}
-function synth(day,P,R){var list=ROSTER[day]||[],reg=Object.create(null),alive=Object.create(null),info=Object.create(null);
+// 'seats' 는 배치에 넣어 둔 팀원 계정을 명단으로 쓴다(개인전 토너에서 본선 배치를 시험할 때).
+function rosterOf(day){if(day==='seats'){var S=gd().seats;return Object.keys(S).filter(function(k){return Array.isArray(S[k].u)&&S[k].u.length}).map(function(k){return {n:S[k].name,g:S[k].guild||'',m:S[k].u.map(function(u){return [String(u),'']})}})}return ROSTER[day]||null}
+function synth(day,P,R){var list=rosterOf(day)||[],reg=Object.create(null),alive=Object.create(null),info=Object.create(null);
   (R||[]).forEach(function(e){reg[e.uid]=1;info[e.uid]=e});(P||[]).forEach(function(e){reg[e.uid]=1;alive[e.uid]=1;info[e.uid]=e});
   return list.map(function(t){var mem=[],a=0;t.m.forEach(function(m){if(m[0]&&reg[m[0]]){var x=info[m[0]]||{};if(alive[m[0]])a++;mem.push({uid:m[0],nick:x.nick||m[1],isPlaying:!!alive[m[0]],rank:x.rank==null?null:x.rank,rankScore:0,bountyScore:0})}});
     return {syn:true,teamId:'n:'+norm(t.n),name:t.n,guildName:t.g,memberCount:mem.length,aliveCount:a,allEliminated:mem.length>0&&a===0,rank:null,teamScore:0,members:mem}})}
-function pickLive(){var day=feedDay;if(teamLive.entries.length||!day||!ROSTER[day]){live=teamLive;return}
+function pickLive(){var day=feedDay;if(teamLive.entries.length||!day||!rosterOf(day)){live=teamLive;return}
   live={started:!!plLive.total,entries:synth(day,plLive.P,plLive.R),at:plLive.at||0,syn:true}}
 // 수신된 팀 목록을 정리한다. 이상한 항목 하나 때문에 전체 수신을 버리지 않는다.
 function validTeams(entries){
@@ -576,7 +578,7 @@ function connect(retry){
   progress();
   try{s=ws=new WebSocket('wss://ob.pokerlulu.com?sessionType=broadcast')}catch(e){reconnect('연결 오류');return}
   function send(cmd,p){if(active()&&s.readyState===1)s.send(JSON.stringify({gameId:id,data:Object.assign({},p||{},{cmd:cmd})}))}
-  function usingRoster(){return !!ROSTER[feedDay]&&!teamLive.entries.length}
+  function usingRoster(){return !!rosterOf(feedDay)&&!teamLive.entries.length}
   function nextPage(){send('tournamentrank',{page:++pg.page,limit:100})}
   function ask(){
     send('tournamentteamrank');
@@ -593,7 +595,7 @@ function connect(retry){
       // 명단 모드에서는 팀 응답이 비어 있어도 진행 중인 개인 순위를 건드리지 않는다.
       // 받던 팀 목록이 갑자기 비어 오면 지우지 않고 이전 값을 유지한다(응답 없음 감시가 다시 연결한다).
       if(!entries.length&&teamLive.entries.length){setConn('팀 목록이 비어 수신됨 · 이전 수신값','bad');return}
-      if(ROSTER[feedDay]&&!entries.length)return;
+      if(rosterOf(feedDay)&&!entries.length)return;
       pg=null;teamLive={started:!!d.started,entries:entries,at:Date.now()};pickLive();progress();
       setConn(live.started?'연결됨 · '+new Date().toLocaleTimeString('ko-KR')+' 갱신':'대회 시작 전',live.started?'ok':'warn');
     }else if(j.cmd==='tournamentrank'&&pg&&usingRoster()){

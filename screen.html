@@ -43,13 +43,13 @@ function draw(label,floorStr,seats){
     ts.slice(0,4).forEach(function(t,j){var p=pos[j],s=t.s||{};shown++;
       if(p==='m')body+='<div class="tm m"><span class="ps">중간</span><span class="nm">'+esc(s.name)+'</span><span class="gd">'+esc(s.guild||'')+'</span></div>';
       else body+='<div class="tm '+p+'"><div class="ps">'+lab[p]+'</div><div class="nm">'+esc(s.name)+'</div><div class="gd">'+esc(s.guild||'')+'</div></div>'});
-    h+='<div class="tb n'+Math.min(k,4)+((x.spare||(x.n>=93&&x.n<=95))?' sq':'')+'" style="grid-column:'+gc(x.c)+';grid-row:'+gr(x.r)+'">'+body+'</div>'});
+    h+='<div class="tb n'+Math.min(k,4)+(x.spare?' sq':'')+'" style="grid-column:'+gc(x.c)+';grid-row:'+gr(x.r)+'">'+body+'</div>'});
   // 본선 도면일 때만: 39번과 76번 사이의 트리, 왼쪽 아래 안내판
   var free=function(c,r1,r2){for(var r=r1;r<=r2;r++){var t=cell[c+','+r];if(t&&!(t.spare&&!(by[t.n]||[]).length))return false}return true};
   if(cell['4,4']&&cell['4,8']&&free(4,5,7)&&minR<=5&&maxR>=7)h+='<div class="tree" style="grid-column:'+gc(4)+';grid-row:'+gr(5)+' / '+(gr(7)+1)+'">'+TREE+'</div>';
   if(OFF)h+='<div class="info" style="grid-column:1;grid-row:1 / '+(gr(maxR)+1)+'">'+INFO+'</div>';
   else{var r0=minR;F.forEach(function(x){if(x.c===minC)r0=Math.max(r0,x.r+1)});if(r0===6)r0=7;if(maxR-r0+1>=4)h+='<div class="info" style="grid-column:'+gc(minC)+';grid-row:'+gr(r0)+' / '+(gr(maxR)+1)+'">'+INFO+'</div>'}
-  var has3=F.some(function(x){return (by[x.n]||[]).length>=3}),hasSq=F.some(function(x){return (x.spare||(x.n>=93&&x.n<=95))&&(by[x.n]||[]).length});document.getElementById('lg3').style.display=has3?'':'none';document.getElementById('lgs').style.display=hasSq?'':'none';
+  var has3=F.some(function(x){return (by[x.n]||[]).length>=3}),hasSq=F.some(function(x){return x.spare&&(by[x.n]||[]).length});document.getElementById('lg3').style.display=has3?'':'none';document.getElementById('lgs').style.display=hasSq?'':'none';
   z.innerHTML=h;var m=String(label||'').match(/(\d{1,2})\/(\d{1,2})/),key=m?m[1]+'/'+m[2]:'';document.getElementById('dlab').textContent=WD[key]||label||'';
   var out=Object.keys(by).filter(function(n){return !known[n]}).length;return {teams:shown,out:out}}
 var Q=new URLSearchParams(location.search),rowsCache=[],curId=Q.get('g')||'',lastError='',request=0;

@@ -23,7 +23,7 @@ body{color:#f1f6f2}
 </div><select id="pick"></select></div>
 <script>
 // 좌석 배치표(장내 스크린용). 자리 맵과 같은 배치 데이터를 30초마다 읽는다. 주소 뒤 ?g=대회ID 로 대회를 고르고, 없으면 「스태프 화면 표시 중」 대회를 쓴다.
-var SB='https://agabjvsbmvpmryyavhsj.supabase.co',AK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFnYWJqdnNibXZwbXJ5eWF2aHNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4MDUxMzcsImV4cCI6MjA4NjM4MTEzN30.BUkg4iEQshxv0ZnkARTyqOhO1RVC7HLScGafmrCjpAQ',PRESET="93:0,3s 94:0,4s 95:0,5s 23:1,3 24:1,4 25:1,5 61:1,7 62:1,8 63:1,9 64:1,10 65:1,11 28:2,3 29:2,4 30:2,5 66:2,7 67:2,8 68:2,9 69:2,10 70:2,11 33:3,3 34:3,4 35:3,5 71:3,7 72:3,8 73:3,9 74:3,10 75:3,11 38:4,3 39:4,4 76:4,8 77:4,9 78:4,10 79:4,11";
+var SB='https://agabjvsbmvpmryyavhsj.supabase.co',AK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFnYWJqdnNibXZwbXJ5eWF2aHNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4MDUxMzcsImV4cCI6MjA4NjM4MTEzN30.BUkg4iEQshxv0ZnkARTyqOhO1RVC7HLScGafmrCjpAQ',PRESET="91:0,1 92:0,2 93:0,3 21:1,1 22:1,2 23:1,3 24:1,4 25:1,5 61:1,7 62:1,8 63:1,9 26:2,1 27:2,2 28:2,3 29:2,4 30:2,5 66:2,7 67:2,8 68:2,9 31:3,1 32:3,2 33:3,3 34:3,4 35:3,5 71:3,7 72:3,8 73:3,9 36:4,1 37:4,2 38:4,3 39:4,4 76:4,8 77:4,9";
 var TREE="<svg viewBox='0 0 120 168' aria-label='크리스마스 트리'><rect x='51' y='140' width='18' height='22' rx='2' fill='#3b2314'/><polygon points='60,84 6,146 114,146' fill='#1c7545'/><polygon points='60,50 17,108 103,108' fill='#258a54'/><polygon points='60,20 29,70 91,70' fill='#2f9e63'/><polygon points='60,2 64.7,13.5 77,14.5 67.6,22.5 70.6,34.5 60,28 49.4,34.5 52.4,22.5 43,14.5 55.3,13.5' fill='#ffd75e'/><circle cx='50' cy='58' r='4.5' fill='#ffffff'/><circle cx='72' cy='62' r='4.5' fill='#e5484d'/><circle cx='40' cy='96' r='5' fill='#ffd75e'/><circle cx='63' cy='92' r='5' fill='#ffffff'/><circle cx='84' cy='98' r='5' fill='#e5484d'/><circle cx='28' cy='134' r='5.5' fill='#e5484d'/><circle cx='52' cy='130' r='5.5' fill='#ffd75e'/><circle cx='76' cy='134' r='5.5' fill='#ffffff'/><circle cx='97' cy='132' r='5.5' fill='#ffd75e'/></svg>";
 var INFO="<div class='stg'><div class='ar'>◀</div><div><b>메인 무대</b><small>이쪽이 무대 방향입니다</small></div></div><div class='steps'><div class='st'><i>1</i><div>QR 체크인<small>09:30부터</small></div></div><div class='st'><i>2</i><div>「본선 등록하기」<small>누르기까지 해야 참가됩니다</small></div></div><div class='st'><i>3</i><div>우리 팀 테이블에 앉기<small>10:00까지 전원 체크인 = 팀 리바인권</small></div></div></div>";
 var WD={'12/23':'12/23(수)','12/24':'12/24(목)','12/25':'12/25(금)'};
@@ -39,8 +39,8 @@ function draw(label,floorStr,seats){
   var gr=function(r){return r-minR+1},gc=function(c){return c-minC+1+OFF},h='',known={},shown=0;
   rows.forEach(function(r){if(!used[r])h+='<div class="aisle" style="grid-row:'+gr(r)+'">통 로</div>'});
   F.forEach(function(x){known[x.n]=1;var ts=(by[x.n]||[]).sort(function(a,b){return a.i-b.i});if(!ts.length&&x.spare)return;
-    var k=ts.length,pos=k===1?['l']:k===2?['l','r']:k===3?['l','m','r']:['l','m','m','r'],lab={l:'왼쪽',r:'오른쪽',m:'중간'},body='<div class="ov"><div class="no">'+x.n+'</div></div>';
-    ts.slice(0,4).forEach(function(t,j){var p=pos[j],s=t.s||{};shown++;
+    var k=ts.length,K=Math.max(x.per||2,k?ts[k-1].i:0),pos=K===1?['l']:K===2?['l','r']:K===3?['l','m','r']:['l','m','m','r'],lab={l:'왼쪽',r:'오른쪽',m:'중간'},body='<div class="ov"><div class="no">'+x.n+'</div></div>';
+    ts.slice(0,4).forEach(function(t,j){var p=pos[t.i-1]||pos[j],s=t.s||{};shown++;
       if(p==='m')body+='<div class="tm m"><span class="ps">중간</span><span class="nm">'+esc(s.name)+'</span><span class="gd">'+esc(s.guild||'')+'</span></div>';
       else body+='<div class="tm '+p+'"><div class="ps">'+lab[p]+'</div><div class="nm">'+esc(s.name)+'</div><div class="gd">'+esc(s.guild||'')+'</div></div>'});
     h+='<div class="tb n'+Math.min(k,4)+(x.spare?' sq':'')+'" style="grid-column:'+gc(x.c)+';grid-row:'+gr(x.r)+'">'+body+'</div>'});

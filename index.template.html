@@ -330,7 +330,7 @@ function askStaff(){var dlg=$('dlg');dlg.textContent='';dlg.appendChild(el('h2',
   ok.onclick=go;a.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();go()}};
   c.onclick=function(){dlg.close()};rw.appendChild(ok);rw.appendChild(c);rw.appendChild(er);dlg.appendChild(rw);dlg.showModal();a.focus()}
 function adopt(id,nr){var i=-1;rows.forEach(function(x,n){if(x.game_id===id)i=n});if(nr){if(i>=0)rows[i]=nr;else rows.push(nr)}else if(i>=0)rows.splice(i,1)}
-var FLOOR_PRESET="93:0,3s 94:0,4s 95:0,5s 23:1,3 24:1,4 25:1,5 61:1,7 62:1,8 63:1,9 64:1,10 65:1,11 28:2,3 29:2,4 30:2,5 66:2,7 67:2,8 68:2,9 69:2,10 70:2,11 33:3,3 34:3,4 35:3,5 71:3,7 72:3,8 73:3,9 74:3,10 75:3,11 38:4,3 39:4,4 76:4,8 77:4,9 78:4,10 79:4,11";
+var FLOOR_PRESET="91:0,1 92:0,2 93:0,3 21:1,1 22:1,2 23:1,3 24:1,4 25:1,5 61:1,7 62:1,8 63:1,9 26:2,1 27:2,2 28:2,3 29:2,4 30:2,5 66:2,7 67:2,8 68:2,9 31:3,1 32:3,2 33:3,3 34:3,4 35:3,5 71:3,7 72:3,8 73:3,9 36:4,1 37:4,2 38:4,3 39:4,4 76:4,8 77:4,9";
 // 도면 배치: "번호:열,행[,팀수][s]" 를 띄어 쓴 문자열. 비어 있으면 기존 직사각형 배열.
 function parseFloor(s){var out=[],seen={},pos={};String(s||'').split(/[\s;]+/).forEach(function(tok){if(!tok)return;var m=tok.match(/^(\d{1,3}):(\d{1,2}),(\d{1,2})(?:,([1-4]))?(s)?$/);if(!m){out.invalid=true;return}var n=+m[1],xy=+m[2]+','+(+m[3]);if(!n||n>400||seen[n]||pos[xy]){out.invalid=true;return}seen[n]=pos[xy]=1;out.push({n:n,c:+m[2],r:+m[3],per:m[4]?+m[4]:0,spare:!!m[5]})});return out}
 function fmtFloor(l){return l.map(function(x){return x.n+':'+x.c+','+x.r+(x.per?','+x.per:'')+(x.spare?'s':'')}).join(' ')}

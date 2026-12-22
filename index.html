@@ -267,7 +267,11 @@ function drawAlerts(){var box=$('alerts');if(!box)return;if(!admin||practice||!c
   var c=alLoad(),m=hc[round]||{},S=gd().seats,where=Object.create(null);
   Object.keys(S).forEach(function(k){where[hkey(S[k])]={key:k,name:S[k].name}});
   var list=Object.keys(m).map(function(k){return m[k]}).filter(function(x){return x&&x.status==='warn'&&!c[cur+'|'+x.team_key+'|'+x.updated_at]}).sort(function(a,b){return tms(a.updated_at)-tms(b.updated_at)});
-  var sig=cur+'#'+list.map(function(x){return x.team_key+'|'+x.updated_at}).join(',');if(box.dataset.sig===sig)return;box.dataset.sig=sig;box.textContent='';
+  var UL=undoList().slice().reverse();
+  var sig=cur+'#'+list.map(function(x){return x.team_key+'|'+x.updated_at}).join(',')+'#'+UL.map(function(e){return e.t}).join(',');if(box.dataset.sig===sig)return;box.dataset.sig=sig;box.textContent='';
+  if(UL.length){var uh=el('div','ahead','배치 변경 '+UL.length+'건'),ua=el('button',null,'모두 닫기');uh.style.background='var(--fg)';ua.onclick=function(){undoClose(UL.map(function(e){return e.t}))};uh.appendChild(ua);box.appendChild(uh);
+    UL.forEach(function(e){var card=el('div','acard');card.style.borderColor='var(--fg)';card.appendChild(el('b',null,e.label));card.appendChild(el('div',null,new Date(e.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})+' · 이 기기에서 바꿈'));
+      var rw=el('div','row'),ud=el('button','pri','되돌리기'),cl=el('button',null,'닫기');ud.onclick=function(){undoDo(e.t)};cl.onclick=function(){undoClose([e.t])};rw.appendChild(ud);rw.appendChild(cl);card.appendChild(rw);box.appendChild(card)})}
   if(!list.length)return;
   var head=el('div','ahead','인원미달 알림 '+list.length+'건'),all=el('button',null,'모두 닫기');all.onclick=function(){alClose(list.map(function(x){return cur+'|'+x.team_key+'|'+x.updated_at}))};head.appendChild(all);box.appendChild(head);
   list.forEach(function(x){var w=where[x.team_key],card=el('div','acard');
@@ -356,7 +360,34 @@ function statusOf(team,size){if(waiting())return {c:'',t:live.at?'대회 시작 
   var out=!!(team.allEliminated||(live.started&&team.aliveCount===0));
   if(team.memberCount>size)return {c:'s-part',t:'정원 초과 · 등록 확인 필요',out:out};
   if(team.memberCount===size)return {c:'s-ok',t:'전원 등록',out:out};return {c:'s-part',t:'일부 등록 · '+(size-team.memberCount)+'명 미등록',out:out}}
-function touch(){if(!admin)return;rowsApplied=++rowsRequest;var r0=row();if(r0)r0._dirty=true;dirty=true;setSave('저장 대기','warn');clearTimeout(saveT);saveT=setTimeout(doSave,700)}
+// 배치 변경 되돌리기: 세팅 화면에서 자리를 바꿀 때마다 바뀐 자리의 이전·이후를 이 기기에 쌓아 둔다.
+var undoBase=null,noUndo=false;
+function cj(o){if(o===null||typeof o!=='object')return JSON.stringify(o===undefined?null:o);if(Array.isArray(o))return '['+o.map(cj).join(',')+']';return '{'+Object.keys(o).filter(function(k){return k.charAt(0)!=='_'}).sort().map(function(k){return JSON.stringify(k)+':'+cj(o[k])}).join(',')+'}'}
+function cfgPart(c){c=c||{};return {floor:c.floor||'',per:c.per==null?null:c.per,tables:c.tables==null?null:c.tables}}
+function snap(){var r=row();if(!r)return null;return {id:cur,seats:JSON.parse(JSON.stringify(r.seats||{})),cfg:cfgPart(r.config)}}
+function undoKey(){return 'teamSeatMap.undo.'+cur}
+function undoList(){try{var a=JSON.parse(localStorage.getItem(undoKey())||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function undoSave(L){try{localStorage.setItem(undoKey(),JSON.stringify(L.slice(-20)))}catch(e){}}
+function undoPush(){var b=undoBase,n=snap();if(!b||!n||b.id!==n.id)return;
+  var ch=[];Object.keys(Object.assign({},b.seats,n.seats)).forEach(function(k){var x=b.seats[k]||null,y=n.seats[k]||null;if(cj(x)!==cj(y))ch.push({k:k,b:x,a:y})});
+  var cfg=cj(b.cfg)!==cj(n.cfg)?{b:b.cfg,a:n.cfg}:null;if(!ch.length&&!cfg)return;
+  var rm=ch.filter(function(c){return c.b&&!c.a}),ad=ch.filter(function(c){return !c.b&&c.a}),T=function(c){return '테이블 '+c.k.split('-')[0]},label;
+  if(rm.length===1&&ad.length===1&&ch.length===2&&norm(rm[0].b.name)===norm(ad[0].a.name))label='「'+rm[0].b.name+'」 이동 · '+T(rm[0])+' → '+T(ad[0]);
+  else if(ch.length===1&&rm.length)label='「'+rm[0].b.name+'」 자리 비움 · '+T(rm[0]);
+  else if(ch.length===1&&ad.length)label='「'+ad[0].a.name+'」 배치 · '+T(ad[0]);
+  else if(ch.length===1)label=norm(ch[0].b.name)===norm(ch[0].a.name)?'「'+ch[0].a.name+'」 설정 변경 · '+T(ch[0]):T(ch[0])+' 「'+ch[0].b.name+'」 → 「'+ch[0].a.name+'」';
+  else if(ch.length)label='자리 '+ch.length+'곳 변경 (비움 '+rm.length+' · 배치 '+ad.length+')';
+  else label='도면·크기 설정 변경';
+  var L=undoList();L.push({t:Date.now(),label:label,ch:ch,cfg:cfg});undoSave(L)}
+function undoDo(t){var L=undoList(),i=-1;L.forEach(function(e,n){if(e.t===t)i=n});var e=L[i],r=row();if(!e||!r)return;
+  var S=r.seats||(r.seats={}),bad=e.ch.filter(function(c){return cj(S[c.k]||null)!==cj(c.a)}).length;
+  if(e.cfg&&cj(cfgPart(r.config))!==cj(e.cfg.a))bad++;
+  if(bad){say('그 뒤에 같은 자리가 다시 바뀌어 되돌릴 수 없습니다. 자리를 직접 확인해 주세요.',true);return}
+  e.ch.forEach(function(c){if(c.b)S[c.k]=c.b;else delete S[c.k]});
+  if(e.cfg){var cb={};Object.keys(e.cfg.b).forEach(function(k){if(e.cfg.b[k]!=null)cb[k]=e.cfg.b[k]});r.config=Object.assign({},r.config||{},cb)}
+  L.splice(i,1);undoSave(L);noUndo=true;touch();noUndo=false;render();say('되돌렸습니다: '+e.label)}
+function undoClose(ts){undoSave(undoList().filter(function(e){return ts.indexOf(e.t)<0}));drawAlerts()}
+function touch(){if(!admin)return;if(!noUndo)undoPush();undoBase=snap();rowsApplied=++rowsRequest;var r0=row();if(r0)r0._dirty=true;dirty=true;setSave('저장 대기','warn');clearTimeout(saveT);saveT=setTimeout(doSave,700)}
 function setSave(t,c){var e=$('saveState');e.textContent=t;e.className='chip adminOnly'+(c?' '+c:'')}
 function doSave(){if(!admin)return;if(saving){clearTimeout(saveT);saveT=setTimeout(doSave,400);return}
   var r=null;rows.forEach(function(x){if(!r&&x._dirty)r=x});if(!r){dirty=false;return}
@@ -372,12 +403,13 @@ function doSave(){if(!admin)return;if(saving){clearTimeout(saveT);saveT=setTimeo
     if(dirty){clearTimeout(saveT);saveT=setTimeout(doSave,$('saveState').className.indexOf('bad')>=0?3000:50)}
     else{if(!$('dlg').open)render();if(!dirty&&($('saveState').className.indexOf('warn')<0||$('saveState').textContent==='저장 대기'))setSave('저장됨 '+new Date().toLocaleTimeString('ko-KR'),'ok');if(rows.some(function(x){return x._stale}))adminPoll()}})}
 function render(){
+  if(admin&&!dirty&&!saving)undoBase=snap();
   var d=gd(), ids=byId(), names=byName(),placed=Object.create(null), q=practice?norm($('q').value):'', live_ck=canCheck();
   if(roundTag()!==roundSeen){roundSeen=roundTag();round=d.round}
   if(!live_ck&&!practice&&['todo','warn','abuse','wait','conf'].indexOf(filter)>=0){filter='all';Array.prototype.forEach.call(document.querySelectorAll('.filters button'),function(x){x.classList.toggle('on',x.getAttribute('data-f')==='all')})}
   var stamp=JSON.stringify([cur,d.tables,d.per,d.cols,d.size,d.floor]);
   if(admin&&cfgStamp!==stamp){cfgStamp=stamp;$('cfgFloor').value=d.floor;$('cfgTables').value=d.tables;$('cfgPer').value=d.per;$('cfgCols').value=d.cols;$('cfgSize').value=d.size}
-  if(admin){var ch=false;Object.keys(d.seats).forEach(function(k){var s=d.seats[k];if(s&&(s.id==null||s.id==='')&&!(Array.isArray(s.u)&&s.u.length)){var t=resolve(s,ids,names);if(t&&!t.syn){d.seats[k]=Object.assign({},s,{id:t.teamId,name:t.name,guild:t.guildName||'',checkKey:hkey(s)});ch=true}}});if(ch)touch()}
+  if(admin){var ch=false;Object.keys(d.seats).forEach(function(k){var s=d.seats[k];if(s&&(s.id==null||s.id==='')&&!(Array.isArray(s.u)&&s.u.length)){var t=resolve(s,ids,names);if(t&&!t.syn){d.seats[k]=Object.assign({},s,{id:t.teamId,name:t.name,guild:t.guildName||'',checkKey:hkey(s)});ch=true}}});if(ch){noUndo=true;touch();noUndo=false}}
   var keyCount=Object.create(null);Object.keys(d.seats).forEach(function(k){var hk=hkey(d.seats[k]);keyCount[hk]=(keyCount[hk]||0)+1});
   var map=$('map');map.textContent='';var TL=tableList(d),FL=TL.floor||null;map.classList.toggle('floor',!!FL);
   if(FL){map.style.gridTemplateColumns='40px repeat('+FL.cols+',minmax(190px,1fr))';var sg=el('div','stageside','무대 · 메인 무대 쪽');sg.style.gridColumn='1';sg.style.gridRow='1 / span '+FL.rows;map.appendChild(sg);
@@ -400,7 +432,7 @@ function render(){
       s.appendChild(el('div','gd',team?(team.guildName||''):(seat.guild||'')));
       s.appendChild(el('div','reg','레지 '+(reg==null?'–':reg)+'/'+cap));if(cap<d.size)s.appendChild(el('div','capnote','정원 '+cap+'명 팀'));
       s.appendChild(el('div','sub',stt.t+(team&&live.started&&team.memberCount>0?(stt.out?' · 전원 탈락':' · 생존 '+team.aliveCount)+(team.syn||team.rank==null?'':' · '+team.rank+'위'):'')));
-      if(admin||on!=null){var o=el('div','onsite');o.appendChild(el('span',null,'현장 확인'));var val=el('b',mis?'mis':null,on==null?'–':String(on));
+      if(0){var o=el('div','onsite');o.appendChild(el('span',null,'현장 확인'));var val=el('b',mis?'mis':null,on==null?'–':String(on));
         if(admin){var minus=el('button',null,'−'),plus=el('button',null,'+');
           minus.onclick=function(ev){ev.stopPropagation();setOnsite(ok,(on==null?reg:on)-1)};plus.onclick=function(ev){ev.stopPropagation();setOnsite(ok,(on==null?reg:on)+1)};
           o.appendChild(minus);o.appendChild(val);o.appendChild(plus)}else{o.appendChild(val);o.appendChild(el('span',null,'명'))}

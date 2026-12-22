@@ -17,6 +17,15 @@ select,input[type=text],input[type=password],input[type=number],textarea{border:
 button{min-width:44px;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
 button:hover{border-color:var(--acc)}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+#alerts{position:fixed;right:12px;top:76px;width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 100px);overflow:auto;z-index:30;display:none;flex-direction:column;gap:8px}
+body.admin #alerts{display:flex}
+#alerts .acard{background:#fff;border:2px solid var(--bad);border-radius:10px;padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:13px;line-height:1.45}
+#alerts .acard b{display:block;font-size:15px}
+#alerts .acard .row{margin-top:6px;gap:6px}
+#alerts .ahead{display:flex;justify-content:space-between;align-items:center;background:var(--bad);color:#fff;border-radius:10px;padding:4px 6px 4px 12px;font-weight:800;font-size:13px}
+#alerts .ahead button{min-height:32px;min-width:0;padding:2px 10px;font-size:12px}
+@media print{#alerts{display:none!important}}
+.slot.flash{outline:4px solid var(--bad);outline-offset:2px}
 .chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--outbg);color:#5c5651}
 .chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.adm{background:var(--fg);color:#fff}
 .stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -202,6 +211,7 @@ header select,header .chip{max-width:100%;overflow-wrap:anywhere}
   <p class="note">레지 인원은 중계 화면과 같은 관전 서버에서 10초마다 읽습니다. 대회가 시작돼야 값이 들어옵니다. 현장 체크인 기록은 들어오지 않으며, 「현장 확인」은 세팅 화면에서 직접 넣은 숫자입니다.</p>
   <p class="note liveOnly">인원 체크(인원확인 · 인원미달 · 경고)는 「인원 체크 시작」으로 들어온 스태프와 세팅 화면이 3초마다 확인합니다. 인원미달 · 경고는 세팅 화면에서 확정합니다. 두 사람이 같은 팀을 동시에 누르면 먼저 저장된 변경만 반영됩니다.</p>
 </main>
+<div id="alerts"></div>
 <dialog id="dlg"></dialog>
 <script>
 (function(){
@@ -249,7 +259,27 @@ function newer(a,b){var x=tms(a.updated_at),y=tms(b.updated_at);
 function hhmm(s){var t=tms(s);return t?new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}):''}
 function putHc(x){if(!x||x.game_id!==cur)return;var m=hc[x.round]=hc[x.round]||{},o=m[x.team_key];if(!o||!newer(o,x))m[x.team_key]=x;hcSig=''}
 function saveStaff(){try{if(who||scode)localStorage.setItem(STLS,JSON.stringify({name:who,code:admin?null:scode}));else localStorage.removeItem(STLS)}catch(e){}}
-function setCkUi(){var on=canCheck();document.body.classList.toggle('checking',on);
+// 관리자 알림 카드: 스태프가 올린 인원미달이 새로 생기면 옆에 뜬다. 닫은 카드는 이 기기에서 다시 뜨지 않는다.
+var ALS='teamSeatMap.alertsClosed',alClosed=null;
+function alLoad(){if(alClosed)return alClosed;alClosed=Object.create(null);try{var a=JSON.parse(localStorage.getItem(ALS)||'[]');if(Array.isArray(a))a.slice(-600).forEach(function(k){alClosed[k]=1})}catch(e){}return alClosed}
+function alClose(ids){var c=alLoad();ids.forEach(function(k){c[k]=1});try{localStorage.setItem(ALS,JSON.stringify(Object.keys(c).slice(-600)))}catch(e){}drawAlerts()}
+function drawAlerts(){var box=$('alerts');if(!box)return;if(!admin||practice||!cur){box.textContent='';return}
+  var c=alLoad(),m=hc[round]||{},S=gd().seats,where=Object.create(null);
+  Object.keys(S).forEach(function(k){where[hkey(S[k])]={key:k,name:S[k].name}});
+  var list=Object.keys(m).map(function(k){return m[k]}).filter(function(x){return x&&x.status==='warn'&&!c[cur+'|'+x.team_key+'|'+x.updated_at]}).sort(function(a,b){return tms(a.updated_at)-tms(b.updated_at)});
+  var sig=cur+'#'+list.map(function(x){return x.team_key+'|'+x.updated_at}).join(',');if(box.dataset.sig===sig)return;box.dataset.sig=sig;box.textContent='';
+  if(!list.length)return;
+  var head=el('div','ahead','인원미달 알림 '+list.length+'건'),all=el('button',null,'모두 닫기');all.onclick=function(){alClose(list.map(function(x){return cur+'|'+x.team_key+'|'+x.updated_at}))};head.appendChild(all);box.appendChild(head);
+  list.forEach(function(x){var w=where[x.team_key],card=el('div','acard');
+    card.appendChild(el('b',null,(w?w.name:x.team_key)+' · 인원미달'));
+    card.appendChild(el('div',null,(w?'테이블 '+w.key.split('-')[0]+' · ':'')+(x.seen!=null?'착석 '+x.seen+'명':'')+(x.reg!=null?' / 레지 '+x.reg+'명':'')));
+    card.appendChild(el('div',null,'올린 사람: '+(x.by_name||'-')+' · '+hhmm(x.raised_at||x.updated_at)));
+    if(x.note)card.appendChild(el('div',null,'메모: '+x.note));
+    var rw=el('div','row'),go=el('button',null,'자리 보기'),cl=el('button',null,'닫기');
+    go.onclick=function(){var t=null;Array.prototype.forEach.call(document.querySelectorAll('.slot.fill'),function(e){if(!t&&w&&e.dataset.seat===w.key)t=e});if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.classList.add('flash');setTimeout(function(){t.classList.remove('flash')},2500)}};
+    cl.onclick=function(){alClose([cur+'|'+x.team_key+'|'+x.updated_at])};
+    if(w)rw.appendChild(go);rw.appendChild(cl);card.appendChild(rw);box.appendChild(card)})}
+function setCkUi(){drawAlerts();var on=canCheck();document.body.classList.toggle('checking',on);
   $('ckLogin').style.display=on||practice?'none':'';$('who').style.display=on?'':'none';$('ckLogout').style.display=on&&!admin?'':'none';
   $('who').textContent=on?('체크: '+myName()):'';
   var cr=gd().round;Array.prototype.forEach.call(document.querySelectorAll('.rbtn'),function(b){var r=+b.getAttribute('data-r');b.classList.toggle('on',r===round);b.textContent=(r===1?'1차 (10:05)':'2차 (11:00)')+(r===cr?' · 진행 중':'')});
@@ -365,7 +395,7 @@ function render(){
       var cap=capOf(seat,team,d.size);if(team&&team.memberCount>cap&&team.memberCount<=d.size)cap=team.memberCount;var stt=statusOf(team,cap),ok=hkey(seat),on=d.onsite[ok];
       var reg=regOf(team),mis=(reg!=null&&on!=null&&on!==reg);
       st.placed++;if(stt.c==='s-ok')st.ok++;else if(stt.c==='s-part')st.part++;else if(stt.c==='s-none')st.none++;if(stt.out)st.out++;if(mis)st.mis++;
-      s.className='slot fill '+stt.c+(stt.out?' is-out':'');
+      s.className='slot fill '+stt.c+(stt.out?' is-out':'');s.dataset.seat=key;
       s.appendChild(el('div','nm',seatLabel(seat,team)));
       s.appendChild(el('div','gd',team?(team.guildName||''):(seat.guild||'')));
       s.appendChild(el('div','reg','레지 '+(reg==null?'–':reg)+'/'+cap));if(cap<d.size)s.appendChild(el('div','capnote','정원 '+cap+'명 팀'));

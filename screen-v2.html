@@ -1,0 +1,68 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>팀전 본선 좌석 배치</title><style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:#8c3f48;font-family:'Pretendard','Apple SD Gothic Neo',-apple-system,sans-serif}
+body{color:#f1f6f2}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#8c3f48}.wrap{width:1920px;height:1080px;display:flex;flex-direction:column;padding:22px 30px 16px}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:10px}.ttl{font-size:44px;font-weight:900;letter-spacing:-.01em}.ttl b{color:#ffd75e}.ttl span{font-size:30px;font-weight:800;margin-left:14px;color:#fbe9ea}
+.tl{font-size:22px;font-weight:600;color:#f6dcdf}.tl i{font-style:normal;font-weight:900;font-size:27px;margin:0 6px 0 22px;color:#fff}
+.map{flex:1;display:grid;gap:6px 12px;min-height:0}
+.aisle{grid-column:1/-1;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;letter-spacing:.4em;color:#e0b3b8}
+.tb{min-height:0;display:grid;grid-template-columns:1fr 112px 1fr;grid-template-rows:1fr auto;align-items:center;column-gap:9px}
+.ov{grid-column:2;grid-row:1;height:74px;border-radius:999px;background:#2f3984;box-shadow:0 0 0 6px #08080a;display:flex;align-items:center;justify-content:center}
+.sq .ov{border-radius:9px;height:68px;width:100px;justify-self:center;background:#0b0b0d;box-shadow:none}
+.n3 .ov{height:54px}.sq.n3 .ov{height:50px}.n3{row-gap:0}
+.no{font-size:36px;font-weight:900;color:#fff;line-height:1}.n3 .no{font-size:30px}
+.tm{min-width:0;grid-row:1}.tm.l{grid-column:1;text-align:right}.tm.r{grid-column:3;text-align:left}
+.tm.m{grid-column:1/-1;grid-row:2;justify-self:center;position:relative;margin-top:11px;display:flex;align-items:baseline;gap:7px;padding:2px 12px 3px;border-radius:9px;background:rgba(60,14,22,.55);box-shadow:inset 0 0 0 1.5px #ffd75e}.tm.m:before{content:'';position:absolute;left:50%;top:-11px;width:3px;height:11px;margin-left:-1.5px;background:#ffd75e}.tm.m:after{content:'';position:absolute;left:50%;top:-14px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#ffd75e}
+.nm{font-weight:800;font-size:19px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all;line-height:1.14}
+.gd{font-size:12.5px;color:#f3d5d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm.m .nm{display:block;white-space:nowrap;font-size:18px}.tm.m .gd{flex:none}
+.ps{font-size:11.5px;font-weight:900;letter-spacing:.04em;color:#ffd75e}.tm.m .ps{background:#ffd75e;color:#1a1305;border-radius:4px;padding:0 6px;font-size:12.5px;align-self:center}
+.tree{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;background:#8c3f48}.tree svg{height:86%;max-height:280px}.tree span{font-size:15px;font-weight:700;color:#f6dcdf;margin-top:4px;letter-spacing:.04em}.info{align-self:stretch;margin:4px 18px 0 0;border-radius:18px;background:#6a2c35;box-shadow:0 8px 18px rgba(50,12,18,.45),inset 0 1px 0 rgba(255,255,255,.14);padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between}.stg{display:flex;align-items:center;gap:14px}.stg .ar{font-size:70px;font-weight:900;color:#ffd75e;line-height:.9}.stg b{display:block;font-size:38px;font-weight:900;color:#fff;line-height:1.1}.stg small{font-size:18px;color:#f6dcdf;font-weight:600}.steps{display:flex;flex-direction:column;gap:13px}.st{display:flex;align-items:center;gap:13px;font-size:25px;font-weight:800}.st i{flex:none;font-style:normal;width:44px;height:44px;border-radius:50%;background:#ffd75e;color:#1a1305;font-size:25px;font-weight:900;display:flex;align-items:center;justify-content:center}.st small{display:block;font-size:15.5px;font-weight:600;color:#f6dcdf}.ft{display:flex;justify-content:center;font-size:19px;font-weight:600;margin-top:8px;color:#f6dcdf}.ft b{color:#ffd75e}.lg{display:inline-flex;align-items:center;gap:6px;margin-left:14px}.lg i{display:inline-block;width:26px;height:15px;background:#2f3984;border-radius:99px;box-shadow:0 0 0 2.5px #08080a}.lg i.s{background:#0b0b0d;border-radius:3px;box-shadow:none}.dense{gap:3px 12px}.dense .ov{height:64px}.dense .sq .ov{height:60px}.dense .n3 .ov{height:50px}.dense .no{font-size:33px}.dense .nm{font-size:18px}.notice{grid-column:1/-1;grid-row:1/-1;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:#fbe9ea}#pick{position:absolute;right:8px;bottom:4px;opacity:.18;font-size:12px;background:#6a2c35;color:#fff;border:0;border-radius:4px}#pick:hover,#pick:focus{opacity:1}#err{color:#ffd75e;font-weight:800;margin-left:14px}.n4 .ov{height:50px}.tm.m+.tm.m{grid-row:3;margin-top:4px}.tm.m+.tm.m:before,.tm.m+.tm.m:after{display:none}</style></head><body><div class="stage" id="stage"><div class="wrap">
+<div class="hd"><div class="ttl"><b>포커룰루</b> 팀전 본선 좌석 배치 <span id="dlab"></span></div><div class="tl"><i>09:30</i>체크인 <i>10:00</i>경기 시작 <i>11:00</i>등록·리바인 마감</div></div>
+<div class="map" id="zone"></div>
+<div class="ft"><span>테이블 번호를 찾아가세요 · <b>왼쪽</b>은 무대 쪽, <b>오른쪽</b>은 반대쪽<span id="lg3"> · 3팀 테이블은 테이블 아래에 선으로 이은 <b>중간</b> 팀</span> <span class="lg"><i></i>원형 테이블</span><span class="lg" id="lgs"><i class="s"></i>사각 테이블</span><span id="err"></span></span></div>
+</div><select id="pick"></select></div>
+<script>
+// 좌석 배치표(장내 스크린용). 자리 맵과 같은 배치 데이터를 30초마다 읽는다. 주소 뒤 ?g=대회ID 로 대회를 고르고, 없으면 「스태프 화면 표시 중」 대회를 쓴다.
+var SB='https://agabjvsbmvpmryyavhsj.supabase.co',AK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFnYWJqdnNibXZwbXJ5eWF2aHNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4MDUxMzcsImV4cCI6MjA4NjM4MTEzN30.BUkg4iEQshxv0ZnkARTyqOhO1RVC7HLScGafmrCjpAQ',PRESET="91:0,1 92:0,2 93:0,3 21:1,1 22:1,2 23:1,3 24:1,4 25:1,5 61:1,7 62:1,8 63:1,9 26:2,1 27:2,2 28:2,3 29:2,4 30:2,5 66:2,7 67:2,8 68:2,9 31:3,1 32:3,2 33:3,3 34:3,4 35:3,5 71:3,7 72:3,8 73:3,9 36:4,1 37:4,2 38:4,3 39:4,4 76:4,8 77:4,9";
+var TREE="<svg viewBox='0 0 120 168' aria-label='크리스마스 트리'><rect x='51' y='140' width='18' height='22' rx='2' fill='#3b2314'/><polygon points='60,84 6,146 114,146' fill='#1c7545'/><polygon points='60,50 17,108 103,108' fill='#258a54'/><polygon points='60,20 29,70 91,70' fill='#2f9e63'/><polygon points='60,2 64.7,13.5 77,14.5 67.6,22.5 70.6,34.5 60,28 49.4,34.5 52.4,22.5 43,14.5 55.3,13.5' fill='#ffd75e'/><circle cx='50' cy='58' r='4.5' fill='#ffffff'/><circle cx='72' cy='62' r='4.5' fill='#e5484d'/><circle cx='40' cy='96' r='5' fill='#ffd75e'/><circle cx='63' cy='92' r='5' fill='#ffffff'/><circle cx='84' cy='98' r='5' fill='#e5484d'/><circle cx='28' cy='134' r='5.5' fill='#e5484d'/><circle cx='52' cy='130' r='5.5' fill='#ffd75e'/><circle cx='76' cy='134' r='5.5' fill='#ffffff'/><circle cx='97' cy='132' r='5.5' fill='#ffd75e'/></svg>";
+var INFO="<div class='stg'><div class='ar'>◀</div><div><b>메인 무대</b><small>이쪽이 무대 방향입니다</small></div></div><div class='steps'><div class='st'><i>1</i><div>QR 체크인<small>09:30부터</small></div></div><div class='st'><i>2</i><div>「본선 등록하기」<small>누르기까지 해야 참가됩니다</small></div></div><div class='st'><i>3</i><div>우리 팀 테이블에 앉기<small>10:00까지 전원 체크인 = 팀 리바인권</small></div></div></div>";
+var WD={'12/23':'12/23(수)','12/24':'12/24(목)','12/25':'12/25(금)'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function parseFloor(s){var out=[],seen={},pos={};String(s||'').split(/[\s;]+/).forEach(function(tok){if(!tok)return;var m=tok.match(/^(\d{1,3}):(\d{1,2}),(\d{1,2})(?:,([1-4]))?(s)?$/);if(!m){out.invalid=true;return}var n=+m[1],xy=+m[2]+','+(+m[3]);if(!n||n>400||seen[n]||pos[xy]){out.invalid=true;return}seen[n]=pos[xy]=1;out.push({n:n,c:+m[2],r:+m[3],per:m[4]?+m[4]:0,spare:!!m[5]})});return out}
+function notice(t){var z=document.getElementById('zone');z.style.gridTemplateColumns='1fr';z.style.gridTemplateRows='1fr';z.innerHTML='<div class="notice">'+esc(t)+'</div>';document.getElementById('dlab').textContent=''}
+function draw(label,floorStr,seats){
+  var F=parseFloor(floorStr||PRESET);if(!F.length||F.invalid){notice('도면 오류 · 배치 설정을 확인해 주세요');return}
+  var by={},mx={};Object.keys(seats).forEach(function(k){var p=k.split('-'),n=+p[0],i=+p[1];if(!n||!i)return;(by[n]=by[n]||[]).push({i:i,s:seats[k]})});
+  var minC=99,maxC=0,minR=99,maxR=0,used={},cell={};F.forEach(function(x){minC=Math.min(minC,x.c);maxC=Math.max(maxC,x.c);minR=Math.min(minR,x.r);maxR=Math.max(maxR,x.r);used[x.r]=1;cell[x.c+','+x.r]=x});
+  var rows=[],r;for(r=minR;r<=maxR;r++)rows.push(r);
+  var OFF=minC>0?1:0,dense=rows.length>9;var z=document.getElementById('zone');z.className='map'+(dense?' dense':'');z.style.gridTemplateColumns=(OFF?'0.92fr ':'')+'repeat('+(maxC-minC+1)+',1fr)';z.style.gridTemplateRows=rows.map(function(r){return used[r]?'minmax(0,1fr)':'24px'}).join(' ');
+  var gr=function(r){return r-minR+1},gc=function(c){return c-minC+1+OFF},h='',known={},shown=0;
+  rows.forEach(function(r){if(!used[r])h+='<div class="aisle" style="grid-row:'+gr(r)+'">통 로</div>'});
+  F.forEach(function(x){known[x.n]=1;var ts=(by[x.n]||[]).sort(function(a,b){return a.i-b.i});if(!ts.length&&x.spare)return;
+    var k=ts.length,K=Math.max(x.per||2,k?ts[k-1].i:0),pos=K===1?['l']:K===2?['l','r']:K===3?['l','m','r']:['l','m','m','r'],lab={l:'왼쪽',r:'오른쪽',m:'중간'},body='<div class="ov"><div class="no">'+x.n+'</div></div>';
+    ts.slice(0,4).forEach(function(t,j){var p=pos[t.i-1]||pos[j],s=t.s||{};shown++;
+      if(p==='m')body+='<div class="tm m"><span class="ps">중간</span><span class="nm">'+esc(s.name)+'</span><span class="gd">'+esc(s.guild||'')+'</span></div>';
+      else body+='<div class="tm '+p+'"><div class="ps">'+lab[p]+'</div><div class="nm">'+esc(s.name)+'</div><div class="gd">'+esc(s.guild||'')+'</div></div>'});
+    h+='<div class="tb n'+Math.min(k,4)+(x.spare?' sq':'')+'" style="grid-column:'+gc(x.c)+';grid-row:'+gr(x.r)+'">'+body+'</div>'});
+  // 본선 도면일 때만: 39번과 76번 사이의 트리, 왼쪽 아래 안내판
+  var free=function(c,r1,r2){for(var r=r1;r<=r2;r++){var t=cell[c+','+r];if(t&&!(t.spare&&!(by[t.n]||[]).length))return false}return true};
+  if(cell['4,4']&&cell['4,8']&&free(4,5,7)&&minR<=5&&maxR>=7)h+='<div class="tree" style="grid-column:'+gc(4)+';grid-row:'+gr(5)+' / '+(gr(7)+1)+'">'+TREE+'</div>';
+  if(OFF)h+='<div class="info" style="grid-column:1;grid-row:1 / '+(gr(maxR)+1)+'">'+INFO+'</div>';
+  else{var r0=minR;F.forEach(function(x){if(x.c===minC)r0=Math.max(r0,x.r+1)});if(r0===6)r0=7;if(maxR-r0+1>=4)h+='<div class="info" style="grid-column:'+gc(minC)+';grid-row:'+gr(r0)+' / '+(gr(maxR)+1)+'">'+INFO+'</div>'}
+  var has3=F.some(function(x){return (by[x.n]||[]).length>=3}),hasSq=F.some(function(x){return x.spare&&(by[x.n]||[]).length});document.getElementById('lg3').style.display=has3?'':'none';document.getElementById('lgs').style.display=hasSq?'':'none';
+  z.innerHTML=h;var m=String(label||'').match(/(\d{1,2})\/(\d{1,2})/),key=m?m[1]+'/'+m[2]:'';document.getElementById('dlab').textContent=WD[key]||label||'';
+  var out=Object.keys(by).filter(function(n){return !known[n]}).length;return {teams:shown,out:out}}
+var Q=new URLSearchParams(location.search),rowsCache=[],curId=Q.get('g')||'',lastError='',request=0;
+function show(){var pinned=Q.get('g'),r=rowsCache.find(function(x){return pinned?x.game_id===pinned:x.is_current}),p=document.getElementById('pick'),e=document.getElementById('err');
+  if(!r){p.value='';notice(lastError?'배치 읽기 실패 · 다시 시도 중':pinned?'선택한 대회 없음':'진행 대회 없음');return}
+  curId=r.game_id;var c=r.config||{},res=draw(r.label||'',c.floor||'',r.seats||{});p.value=curId;
+  e.textContent=lastError||(res&&res.out?'도면 밖 테이블에 배치된 팀이 있습니다':'')}
+function load(){var seq=++request,ctrl=new AbortController(),tm=setTimeout(function(){ctrl.abort()},12000);
+  fetch(SB+'/rest/v1/team_seatmap?select=game_id,label,is_current,config,seats&order=label.asc',{cache:'no-store',signal:ctrl.signal,headers:{apikey:AK,Authorization:'Bearer '+AK}}).then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(rs){
+    if(seq!==request)return;if(!Array.isArray(rs))throw 0;lastError='';rowsCache=rs;var p=document.getElementById('pick');p.innerHTML=rowsCache.map(function(x){return '<option value="'+esc(x.game_id)+'">'+esc(x.label||x.game_id)+(x.is_current?' · 표시 중':'')+'</option>'}).join('');show()
+  }).catch(function(){if(seq!==request)return;lastError='배치 갱신 실패 · 이전 배치 표시 중';if(!rowsCache.length)notice('배치 읽기 실패 · 다시 시도 중');else show()}).finally(function(){clearTimeout(tm)})}
+document.getElementById('pick').onchange=function(){curId=this.value;Q.set('g',curId);show()};
+function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080),e=document.getElementById('stage');e.style.transform='translate('+((innerWidth-1920*s)/2)+'px,'+((innerHeight-1080*s)/2)+'px) scale('+s+')'}
+addEventListener('resize',fit);fit();
+notice('배치 불러오는 중');load();setInterval(load,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});addEventListener('online',load);
+</script></body></html>

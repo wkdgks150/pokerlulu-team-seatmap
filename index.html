@@ -48,6 +48,8 @@ main{padding:14px 16px 60px}
 .aisle{font-size:12px;font-weight:700;color:var(--mut);text-align:center;border-top:2px dashed var(--line);padding-top:2px;align-self:center}
 .tbl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
 .tbl h3{margin:0 0 6px;font-size:13px;color:var(--mut)}
+.tbl h3{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tbl h3 .deltbl{min-width:0;min-height:0;padding:2px 8px;font-size:11px;color:var(--mut)}
 .slot{border:1px dashed var(--line);border-radius:10px;padding:8px;margin-top:6px;min-height:64px}
 .slot.click{cursor:pointer}
 .slot.fill{border-style:solid;border-left-width:6px;cursor:pointer}
@@ -447,7 +449,8 @@ function render(){
   else map.style.gridTemplateColumns='repeat(auto-fill,minmax(max(min(100%,230px),calc((100% - '+(d.cols-1)*10+'px) / '+d.cols+')),1fr))';
   var st={placed:0,ok:0,part:0,none:0,out:0,mis:0,ck:{ok:0,warn:0,clear:0,abuse:0,warn_confirmed:0,abuse_confirmed:0,todo:0}};
   for(var ti=0;ti<TL.length;ti++){var T=TL[ti],t=T.n;
-    var box=el('div','tbl'+(T.spare?' spare':''));box.appendChild(el('h3',null,'테이블 '+t+(T.spare?' · 예비':'')));var shown=0;
+    var box=el('div','tbl'+(T.spare?' spare':''));var h3=el('h3',null,'테이블 '+t+(T.spare?' · 예비':''));box.appendChild(h3);var shown=0;
+    if(admin&&FL&&!T.off&&!tableUsed(d,t)){(function(t){var db=el('button','deltbl','테이블 삭제');db.title='비어 있는 테이블을 도면에서 뺍니다';db.onclick=function(ev){ev.stopPropagation();delTable(t)};h3.appendChild(db)})(t)}
     if(FL){box.style.gridColumn=String(T.gc);box.style.gridRow=String(T.gr)}
     for(var i=1;i<=T.per;i++){(function(t,i){
       var key=slotKey(t,i),seat=d.seats[key],s=el('div','slot');
@@ -549,6 +552,12 @@ function startPractice(){
   render()}
 function setOnsite(k,n){var d=gd();d.onsite[k]=Math.max(0,Math.min(d.size,n));touch();render()}
 function freeSlots(){var d=gd(),r=[];tableList(d).slice().sort(function(a,b){return (a.spare?1:0)-(b.spare?1:0)||a.n-b.n}).forEach(function(T){if(T.off)return;for(var i=1;i<=(T.limit||T.per);i++)if(!d.seats[slotKey(T.n,i)])r.push(slotKey(T.n,i))});return r}
+function tableUsed(d,t){return Object.keys(d.seats).some(function(k){return +k.split('-')[0]===t})}
+// 비게 된 테이블을 도면에서 뺀다. 팀이 남아 있으면 지우지 않는다. 되돌리기로 복구할 수 있다.
+function delTable(t){confirmDlg('테이블 '+t+' 을(를) 삭제할까요? 장내 스크린 배치표에서도 사라집니다.','테이블 삭제',function(){var r=row();if(!r)return;var d=gd();
+    if(tableUsed(d,t)){say('테이블 '+t+' 에 팀이 있어 삭제하지 않았습니다. 팀을 먼저 옮겨 주세요.',true);return}
+    var L=parseFloor(d.floor).filter(function(x){return x.n!==t});if(!L.length){say('마지막 테이블은 삭제할 수 없습니다.',true);return}
+    r.config=Object.assign({},r.config||{},{floor:fmtFloor(L)});touch();render();say('테이블 '+t+' 삭제 · 「되돌리기」로 복구할 수 있습니다.')})}
 function closeBtn(dlg){var c=el('button',null,'닫기');c.style.marginTop='10px';c.onclick=function(){dlg.close()};return c}
 function placeTeam(e){var f=freeSlots();if(!f.length){say('빈자리가 없습니다. 테이블 수를 늘려 주세요.');return}
   var dlg=$('dlg');dlg.textContent='';dlg.appendChild(el('h2',null,e.name+' 을(를) 어느 자리에 놓을까요?'));
